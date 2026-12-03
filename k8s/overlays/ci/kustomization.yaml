@@ -1,0 +1,34 @@
+# Imagens publicadas no GHCR. A pipeline troca a tag pelo SHA do commit com
+# `kustomize edit set image` antes de aplicar.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../base
+
+images:
+  - name: oficina-api
+    newName: ghcr.io/rafacarvalh0/tech-challenge
+    newTag: definida-pela-pipeline
+  - name: oficina-migracao
+    newName: ghcr.io/rafacarvalh0/tech-challenge-migracao
+    newTag: definida-pela-pipeline
+
+# Secret criado pela pipeline com o GITHUB_TOKEN para baixar pacotes privados do GHCR.
+patches:
+  - target:
+      kind: Deployment
+      name: oficina-api
+    patch: |-
+      - op: add
+        path: /spec/template/spec/imagePullSecrets
+        value:
+          - name: ghcr-credenciais
+  - target:
+      kind: Job
+      name: oficina-migracao
+    patch: |-
+      - op: add
+        path: /spec/template/spec/imagePullSecrets
+        value:
+          - name: ghcr-credenciais

@@ -97,7 +97,18 @@ Antes da primeira execução, copie `.env.example` para `.env` e substitua `SEGR
 docker compose up --build
 ```
 
-A API ficará disponível em `http://localhost:3000/api/saude` e o Swagger em `http://localhost:3000/docs`.
+O compose sobe os seguintes serviços:
+
+| Serviço | Função |
+|---|---|
+| `banco-dados` | PostgreSQL 17, com volume persistente |
+| `migracao` | Aplica as migrations do Prisma e encerra |
+| `aplicacao` | API, iniciada só depois da migração concluir |
+| `oficina-email` | Mailpit, que captura os e-mails enviados (SMTP na porta 1025, interface em `http://localhost:8025`) |
+
+A API ficará disponível em `http://localhost:3000/api/saude` e o Swagger em `http://localhost:3000/docs`. A rota `http://localhost:3000/api/saude/prontidao` também confere o acesso ao banco e responde 503 quando ele está indisponível.
+
+Para conferir a situação dos serviços, use `docker compose ps`: a aplicação, o banco e o Mailpit aparecem como `healthy`, e a migração como `exited (0)`.
 
 Para encerrar o ambiente sem apagar os dados:
 

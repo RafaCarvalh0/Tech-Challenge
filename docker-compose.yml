@@ -51,13 +51,20 @@ services:
   migracao:
     build:
       context: .
-      target: build
-    command: npm run prisma:deploy
+      target: migracao
     environment:
       URL_BANCO_DADOS: postgresql://postgres:postgres@banco-dados:5432/oficina?schema=public
     depends_on:
       banco-dados:
         condition: service_healthy
+
+  # Servidor SMTP de testes: captura os e-mails sem entregá-los.
+  # A imagem já traz HEALTHCHECK (`/mailpit readyz`).
+  oficina-email:
+    image: axllent/mailpit:v1.34.1
+    ports:
+      - "1025:1025"
+      - "8025:8025"
 
 volumes:
   postgres_data:

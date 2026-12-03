@@ -105,6 +105,9 @@ As entidades principais são Cliente, Veículo, Serviço, Peça/Insumo, Ordem de
 | [0002](adr/0002-postgresql-e-prisma.md) | 30/10/2026 | Aceita | PostgreSQL 17 e Prisma 6.19.3 |
 | [0003](adr/0003-jwt-e-codigo-de-acompanhamento.md) | 30/10/2026 | Aceita | JWT administrativo e código privado para o cliente |
 | [0004](adr/0004-transacoes-e-controle-de-concorrencia.md) | 30/10/2026 | Aceita | Transações e baixa condicional de estoque |
+| [0005](adr/0005-clean-architecture-incremental.md) | 03/12/2026 | Proposta | Clean Architecture incremental sobre os módulos atuais |
+| [0006](adr/0006-kind-e-terraform.md) | 03/12/2026 | Proposta | Cluster kind local provisionado com Terraform |
+| [0007](adr/0007-implantacao-em-cluster-temporario.md) | 03/12/2026 | Proposta | Implantação da pipeline em cluster temporário |
 
 ADRs aceitas não devem ser alteradas para representar uma nova decisão. Uma mudança futura deve gerar uma nova ADR que substitua a anterior e preserve o histórico.
 

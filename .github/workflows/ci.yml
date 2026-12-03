@@ -1,0 +1,150 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# Um PR novo cancela a execução anterior do mesmo PR; na main, todas as execuções terminam.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  VERSAO_TERRAFORM: 1.17.2
+  VERSAO_KUBECTL: v1.37.3
+  VERSAO_KUBECONFORM: v0.8.0
+  VERSAO_KUBERNETES: 1.37.0
+
+jobs:
+  qualidade:
+    name: Qualidade (lint, build e testes)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: oficina_teste
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d oficina_teste"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      URL_BANCO_DADOS: postgresql://postgres:postgres@localhost:5432/oficina_teste?schema=public
+      SEGREDO_JWT: segredo-de-teste-com-tamanho-suficiente
+      USUARIO_ADMINISTRADOR: administrador
+      SENHA_ADMINISTRADOR: senha-de-teste
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24.22.3
+          cache: npm
+
+      - run: npm ci
+      - run: npm run prisma:generate
+      - run: npm run prisma:deploy
+      - run: npm run lint
+      - run: npm run build
+      - run: npm run test:cov -- --runInBand
+      - run: npm run test:ponta-a-ponta -- --runInBand
+
+      - name: Auditoria de dependências de produção
+        continue-on-error: true
+        run: npm audit --omit=dev
+
+  imagens:
+    name: Imagem (${{ matrix.alvo }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        alvo: [runtime, migracao]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Build sem publicar
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          target: ${{ matrix.alvo }}
+          push: false
+          cache-from: type=gha,scope=${{ matrix.alvo }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.alvo }}
+
+  terraform:
+    name: Terraform (fmt e validate)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: ${{ env.VERSAO_TERRAFORM }}
+          terraform_wrapper: false
+
+      - name: Formatação
+        run: terraform fmt -check -recursive -diff infra
+
+      - name: Validação
+        run: |
+          for pasta in infra/cluster infra/recursos; do
+            echo "::group::$pasta"
+            terraform -chdir="$pasta" init -backend=false -input=false -lockfile=readonly
+            terraform -chdir="$pasta" validate
+            echo "::endgroup::"
+          done
+
+  manifestos:
+    name: Manifestos e scripts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: azure/setup-kubectl@v5
+        with:
+          version: ${{ env.VERSAO_KUBECTL }}
+
+      - name: Instalar kubeconform
+        run: |
+          curl -fsSL "https://github.com/yannh/kubeconform/releases/download/${VERSAO_KUBECONFORM}/kubeconform-linux-amd64.tar.gz" \
+            | tar -xz -C /usr/local/bin kubeconform
+          kubeconform -v
+
+      - name: Validar overlays
+        run: |
+          for overlay in local ci; do
+            echo "::group::$overlay"
+            kubectl kustomize "k8s/overlays/$overlay" \
+              | kubeconform -strict -summary -kubernetes-version "$VERSAO_KUBERNETES"
+            echo "::endgroup::"
+          done
+
+      - name: Validar exemplo de Secret
+        run: kubeconform -strict -summary -kubernetes-version "$VERSAO_KUBERNETES" k8s/segredo-exemplo.yaml
+
+      - name: Nenhum Secret real nos overlays
+        run: |
+          for overlay in local ci; do
+            if kubectl kustomize "k8s/overlays/$overlay" | grep -qE '^kind: Secret$'; then
+              echo "::error::O overlay $overlay gera um Secret; segredos não podem ficar em k8s/."
+              exit 1
+            fi
+          done
+
+      - name: shellcheck
+        run: shellcheck scripts/*.sh
