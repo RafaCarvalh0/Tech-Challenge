@@ -1,0 +1,13 @@
+# EXEMPLO. Não é aplicado pelo kustomize e não deve receber valores reais.
+# O Secret verdadeiro é criado a partir do .env com:
+#   scripts/criar-segredos.sh .env
+apiVersion: v1
+kind: Secret
+metadata:
+  name: oficina-segredos
+  namespace: oficina
+type: Opaque
+stringData:
+  SEGREDO_JWT: substitua-por-um-segredo-longo-e-aleatorio
+  USUARIO_ADMINISTRADOR: administrador
+  SENHA_ADMINISTRADOR: substitua-por-uma-senha-segura

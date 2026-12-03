@@ -1,0 +1,2 @@
+# Scripts executados no Git Bash e no runner Linux: CRLF quebraria o bash.
+*.sh text eol=lf

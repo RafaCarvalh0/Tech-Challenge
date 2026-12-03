@@ -1,0 +1,15 @@
+# Imagens construídas na máquina e carregadas no kind com `kind load docker-image`.
+# A tag diferente de `latest` mantém imagePullPolicy IfNotPresent.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../base
+
+images:
+  - name: oficina-api
+    newName: oficina-api
+    newTag: local
+  - name: oficina-migracao
+    newName: oficina-migracao
+    newTag: local

@@ -1,0 +1,17 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Namespace, banco e Secret oficina-banco-credenciais são criados pelo Terraform (infra/recursos).
+# O Secret oficina-segredos é criado por scripts/criar-segredos.sh e nunca fica neste diretório.
+namespace: oficina
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: oficina
+
+resources:
+  - configmap.yaml
+  - job-migracao.yaml
+  - deployment.yaml
+  - service.yaml
+  - mailpit.yaml
