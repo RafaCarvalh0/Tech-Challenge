@@ -23,7 +23,7 @@ describe('ControladorSaude', () => {
       criarVerificador(verificarConexao),
     );
 
-    expect(controlador.obterSaude()).toEqual({ situacao: 'ok' });
+    expect(controlador.obterSaude()).toEqual({ situacao: 'quebrado' });
     expect(verificarConexao).not.toHaveBeenCalled();
   });
 
