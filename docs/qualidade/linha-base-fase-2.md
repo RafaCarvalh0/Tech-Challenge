@@ -10,6 +10,7 @@ Este documento registra o resultado da suíte da fase 1 antes de qualquer mudan�
 | Commit de código | `23911b0` (última entrega da fase 1; os commits seguintes até a medição alteram apenas documentação e `.gitignore`) |
 | Node | 24.22.3 |
 | npm | 11.21.2 |
+| Docker | 28.3.3, PostgreSQL 17 (`banco-dados-teste`) |
 | Sistema | Windows 11 |
 
 ## Resultado
@@ -19,7 +20,15 @@ Este documento registra o resultado da suíte da fase 1 antes de qualquer mudan�
 | Lint | `npm run lint` | Sem erros |
 | Build | `npm run build` | Sem erros |
 | Unitários | `npm run test:cov -- --runInBand` | 33 suítes, 130 testes, todos passando, em 17,5 s |
-| Ponta a ponta | `npm run test:ponta-a-ponta -- --runInBand` | **Pendente:** exige o Docker em execução para o banco de teste |
+| Ponta a ponta | `npm run test:ponta-a-ponta -- --runInBand` | 4 suítes, 26 testes da fase 1, todos passando, em cerca de 26 s |
+
+## Testes acrescentados na fase 2
+
+Os testes abaixo são somados à linha de base e não a substituem.
+
+| Commit | Unitários | Ponta a ponta |
+|---|---|---|
+| `c739af4` (rota de prontidão) | +5 (34 suítes e 135 testes ao todo) | +1 (27 testes ao todo) |
 
 ## Cobertura dos unitários
 
