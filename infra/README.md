@@ -45,3 +45,63 @@ kind delete cluster --name teste-e0
 ```
 
 Na primeira execução, o kind baixa a imagem do nó, de cerca de 1,3 GB. Se a criação falhar nesse momento, repita o comando.
+
+## O que o Terraform cria
+
+O Terraform fica em duas pastas, aplicadas nesta ordem. Os provedores `kubernetes` e `helm` só funcionam depois que o cluster existe, por isso a separação.
+
+| Pasta | Recursos |
+|---|---|
+| `cluster/` | Cluster kind `oficina`, com um nó. O NodePort 30080 da API fica disponível em `127.0.0.1:8080`, sem exposição na rede local. |
+| `recursos/` | Namespace `oficina`, PostgreSQL 17.12 em StatefulSet com volume de 1 Gi, Service `oficina-banco:5432`, Secret `oficina-banco-credenciais` e metrics-server (chart 3.14.0). |
+
+A aplicação, o Job de migração e o Mailpit não são criados pelo Terraform. Eles ficam em `k8s/`, para que cada recurso tenha um único dono.
+
+O Secret `oficina-banco-credenciais` tem as chaves `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` e `URL_BANCO_DADOS`. A senha é gerada pelo Terraform e nunca é gravada em arquivo versionado. A URL termina em `connection_limit=5`: seis réplicas usam até 30 das 100 conexões padrão do PostgreSQL.
+
+## Como aplicar
+
+Os comandos rodam na raiz do repositório, com o Docker Desktop em execução.
+
+```powershell
+terraform -chdir=infra/cluster init
+terraform -chdir=infra/cluster apply
+
+terraform -chdir=infra/recursos init
+terraform -chdir=infra/recursos apply
+```
+
+Numa máquina de referência, com a imagem do nó já baixada, o processo leva cerca de 75 segundos. Ao final, `kubectl config current-context` mostra `kind-oficina`.
+
+Para conferir o resultado:
+
+```powershell
+kubectl get nodes
+kubectl -n oficina get pods,pvc,svc
+kubectl top nodes
+```
+
+O banco aparece como `oficina-banco-0` com estado `Running`. O `kubectl top` pode levar até um minuto para responder depois da criação.
+
+Um novo `terraform plan` deve informar `No changes`.
+
+### Remover tudo
+
+A ordem é a inversa da criação:
+
+```powershell
+terraform -chdir=infra/recursos destroy
+terraform -chdir=infra/cluster destroy
+```
+
+O volume do banco é apagado junto com o cluster.
+
+### Arquivos locais que não vão para o Git
+
+| Arquivo | Conteúdo |
+|---|---|
+| `*/terraform.tfstate` | Estado, incluindo a senha do banco |
+| `*/.terraform/` | Provedores baixados |
+| `cluster/oficina-config` | kubeconfig com certificados, gravado pelo provedor kind. Continua existindo depois do `destroy`, mas com certificados inválidos, e é sobrescrito no próximo `apply`. |
+
+Os arquivos `.terraform.lock.hcl` são versionados. Eles fixam os provedores e têm os hashes para Linux (CI), Windows e macOS.

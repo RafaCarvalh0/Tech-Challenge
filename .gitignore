@@ -22,3 +22,5 @@ docs/superpowers/
 !*.tfvars.example
 crash.log
 *.kubeconfig
+# kubeconfig com certificados gravado pelo provedor tehcyx/kind (<nome-do-cluster>-config)
+infra/cluster/*-config
