@@ -1,0 +1,28 @@
+# Aplica as migrations do Prisma. Um Job é imutável: scripts/implantar.sh o apaga
+# antes de cada implantação e espera a conclusão antes de atualizar a API.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: oficina-migracao
+  labels:
+    app.kubernetes.io/name: oficina-migracao
+    app.kubernetes.io/component: migracao
+spec:
+  backoffLimit: 3
+  activeDeadlineSeconds: 300
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: oficina-migracao
+        app.kubernetes.io/component: migracao
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: migracao
+          image: oficina-migracao
+          env:
+            - name: URL_BANCO_DADOS
+              valueFrom:
+                secretKeyRef:
+                  name: oficina-banco-credenciais
+                  key: URL_BANCO_DADOS

@@ -3,6 +3,16 @@ dist
 coverage
 .jest-cache
 .git
+.github
 .superpowers
+.vscode
 .env
+.env.*
 *.log
+*.md
+docs
+testes
+tmp
+infra
+k8s
+scripts

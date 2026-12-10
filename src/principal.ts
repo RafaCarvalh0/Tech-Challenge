@@ -27,6 +27,7 @@ async function iniciarAplicacao(): Promise<void> {
   const documento = SwaggerModule.createDocument(aplicacao, configuracaoSwagger);
   SwaggerModule.setup('docs', aplicacao, documento, { useGlobalPrefix: false });
 
+  aplicacao.enableShutdownHooks();
   await aplicacao.listen(process.env.PORTA ?? 3000);
 }
 
