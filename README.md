@@ -193,6 +193,16 @@ npm run start:dev
 
 As rotas administrativas exigem `Authorization: Bearer <token>`. As ações aceitas para a OS são `INICIAR_DIAGNOSTICO`, `SOLICITAR_APROVACAO`, `APROVAR`, `REJEITAR`, `FINALIZAR` e `ENTREGAR`. O contrato completo, incluindo corpos e respostas, está disponível no Swagger.
 
+## Collection das APIs
+
+A collection do Postman está em [docs/api/oficina.postman_collection.json](docs/api/oficina.postman_collection.json), com todas as rotas na ordem do atendimento.
+
+1. Importe o arquivo no Postman.
+2. Nas variáveis da collection, preencha `usuario` e `senha` com os valores do seu `.env`.
+3. Execute a collection inteira. O login guarda o token, e cada cadastro guarda o identificador usado pelas requisições seguintes.
+
+Com a API no Kubernetes, troque a variável `baseUrl` para `http://localhost:8080/api`.
+
 ## Autenticação administrativa
 
 Defina `USUARIO_ADMINISTRADOR`, `SENHA_ADMINISTRADOR` e `SEGREDO_JWT` no arquivo `.env`. Os valores do `.env.example` são somente exemplos e a senha deve ser substituída antes da execução.
@@ -279,6 +289,7 @@ A autenticação JWT protege todas as APIs administrativas. As credenciais e o s
 - Repositório público: [github.com/RafaCarvalh0/Tech-Challenge](https://github.com/RafaCarvalh0/Tech-Challenge)
 - Documentação DDD no repositório: [docs/ddd/README.md](docs/ddd/README.md)
 - Quadro DDD no Miro: [documentação visual](https://miro.com/app/board/uXjVEXBA6FI=/?share_link_id=625881083702)
+- Collection das APIs: [docs/api/oficina.postman_collection.json](docs/api/oficina.postman_collection.json)
 - Estratégia e evidências de testes: [docs/qualidade/](docs/qualidade/)
 - Matriz de aderência: [docs/entrega/matriz-aderencia-fase-1.md](docs/entrega/matriz-aderencia-fase-1.md)
 - PDF final: entregue separadamente, fora do repositório.

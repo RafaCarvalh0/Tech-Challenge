@@ -1,0 +1,748 @@
+{
+  "info": {
+    "name": "Tech Challenge - Oficina",
+    "description": "Todas as rotas da API da oficina, na ordem do atendimento.\n\n1. Preencha as variáveis `usuario` e `senha` com os valores do seu `.env`.\n2. Execute a collection inteira, na ordem das pastas. O login guarda o token e cada cadastro guarda o identificador usado pelas requisições seguintes.\n\nCom a API no Kubernetes, troque `baseUrl` para `http://localhost:8080/api`.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+  },
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.test('Responde com sucesso', () => {",
+          "  pm.expect(pm.response.code).to.be.within(200, 299);",
+          "});"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000/api" },
+    { "key": "usuario", "value": "administrador" },
+    { "key": "senha", "value": "substitua-por-uma-senha-segura" },
+    { "key": "token", "value": "" },
+    { "key": "clienteId", "value": "" },
+    { "key": "veiculoId", "value": "" },
+    { "key": "servicoId", "value": "" },
+    { "key": "pecaInsumoId", "value": "" },
+    { "key": "ordemServicoId", "value": "" },
+    { "key": "codigoAcompanhamento", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Acesso",
+      "item": [
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('token', pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"usuario\": \"{{usuario}}\",\n  \"senha\": \"{{senha}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/autenticacao/login"
+          }
+        },
+        {
+          "name": "Saúde da API",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/saude"
+          }
+        },
+        {
+          "name": "Prontidão, com acesso ao banco",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/saude/prontidao"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Clientes e veículos",
+      "description": "Cadastro completo. No fim, exclui o que criou.",
+      "item": [
+        {
+          "name": "Cadastrar cliente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('clienteId', pm.response.json().identificador);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Bruno Lima\",\n  \"cpfCnpj\": \"111.444.777-35\",\n  \"email\": \"bruno@example.com\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/clientes"
+          }
+        },
+        {
+          "name": "Listar clientes",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/clientes"
+          }
+        },
+        {
+          "name": "Detalhar cliente",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/clientes/{{clienteId}}"
+          }
+        },
+        {
+          "name": "Atualizar cliente",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Bruno Lima Santos\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/clientes/{{clienteId}}"
+          }
+        },
+        {
+          "name": "Cadastrar veículo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('veiculoId', pm.response.json().identificador);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clienteId\": \"{{clienteId}}\",\n  \"placa\": \"BRA2E19\",\n  \"marca\": \"Toyota\",\n  \"modelo\": \"Corolla\",\n  \"ano\": 2020\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/veiculos"
+          }
+        },
+        {
+          "name": "Listar veículos do cliente",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/veiculos?clienteId={{clienteId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["veiculos"],
+              "query": [
+                {
+                  "key": "clienteId",
+                  "value": "{{clienteId}}",
+                  "description": "Opcional. Sem ele, lista todos os veículos."
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Detalhar veículo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/veiculos/{{veiculoId}}"
+          }
+        },
+        {
+          "name": "Atualizar veículo",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ano\": 2021\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/veiculos/{{veiculoId}}"
+          }
+        },
+        {
+          "name": "Excluir veículo",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/veiculos/{{veiculoId}}"
+          }
+        },
+        {
+          "name": "Excluir cliente",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/clientes/{{clienteId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Serviços",
+      "description": "Cadastro completo. No fim, exclui o que criou.",
+      "item": [
+        {
+          "name": "Cadastrar serviço",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('servicoId', pm.response.json().identificador);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Alinhamento\",\n  \"descricao\": \"Alinhamento das quatro rodas\",\n  \"precoEmCentavos\": 12000\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/servicos"
+          }
+        },
+        {
+          "name": "Listar serviços",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/servicos"
+          }
+        },
+        {
+          "name": "Detalhar serviço",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/servicos/{{servicoId}}"
+          }
+        },
+        {
+          "name": "Atualizar serviço",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"precoEmCentavos\": 13500\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/servicos/{{servicoId}}"
+          }
+        },
+        {
+          "name": "Excluir serviço",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/servicos/{{servicoId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Peças e insumos",
+      "description": "Cadastro completo e estoque. No fim, exclui o que criou.",
+      "item": [
+        {
+          "name": "Cadastrar peça",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('pecaInsumoId', pm.response.json().identificador);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"FILTRO-AR\",\n  \"nome\": \"Filtro de ar\",\n  \"descricao\": \"Filtro de ar do motor\",\n  \"precoUnitarioEmCentavos\": 3800,\n  \"quantidadeEstoque\": 10\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/pecas-insumos"
+          }
+        },
+        {
+          "name": "Listar peças",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/pecas-insumos"
+          }
+        },
+        {
+          "name": "Detalhar peça",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/pecas-insumos/{{pecaInsumoId}}"
+          }
+        },
+        {
+          "name": "Atualizar peça",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"precoUnitarioEmCentavos\": 4200\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/pecas-insumos/{{pecaInsumoId}}"
+          }
+        },
+        {
+          "name": "Movimentar estoque",
+          "request": {
+            "description": "`tipo` aceita `ENTRADA` ou `SAIDA`.",
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo\": \"ENTRADA\",\n  \"quantidade\": 5\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/pecas-insumos/{{pecaInsumoId}}/estoque"
+          }
+        },
+        {
+          "name": "Excluir peça",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/pecas-insumos/{{pecaInsumoId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Ordem de serviço",
+      "description": "Atendimento completo, da abertura à entrega. O serviço e a peça levam a hora no nome porque ele não pode se repetir, e um item usado em uma OS não pode ser excluído.",
+      "item": [
+        {
+          "name": "Cadastrar serviço do atendimento",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('servicoId', pm.response.json().identificador);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Troca de óleo {{$timestamp}}\",\n  \"descricao\": \"Substituição do óleo e do filtro\",\n  \"precoEmCentavos\": 15000\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/servicos"
+          }
+        },
+        {
+          "name": "Cadastrar peça do atendimento",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('pecaInsumoId', pm.response.json().identificador);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"OLEO-5W30-{{$timestamp}}\",\n  \"nome\": \"Óleo 5W30\",\n  \"descricao\": \"Embalagem de um litro\",\n  \"precoUnitarioEmCentavos\": 4500,\n  \"quantidadeEstoque\": 10\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/pecas-insumos"
+          }
+        },
+        {
+          "name": "Abrir OS com cliente, veículo, serviços e peças",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ordemServico = pm.response.json();",
+                  "pm.collectionVariables.set('ordemServicoId', ordemServico.identificador);",
+                  "pm.collectionVariables.set('clienteId', ordemServico.clienteId);",
+                  "pm.collectionVariables.set('veiculoId', ordemServico.veiculoId);",
+                  "",
+                  "pm.test('OS recebida', () => {",
+                  "  pm.expect(ordemServico.status).to.equal('RECEBIDA');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "description": "Cliente e veículo já cadastrados são reaproveitados.",
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cliente\": {\n    \"nome\": \"Ana Souza\",\n    \"cpfCnpj\": \"529.982.247-25\",\n    \"email\": \"ana@example.com\"\n  },\n  \"veiculo\": {\n    \"placa\": \"ABC1D23\",\n    \"marca\": \"Honda\",\n    \"modelo\": \"Civic\",\n    \"ano\": 2022\n  },\n  \"descricao\": \"Troca de óleo e diagnóstico dos freios\",\n  \"servicos\": [\n    { \"servicoId\": \"{{servicoId}}\", \"quantidade\": 1 }\n  ],\n  \"pecasInsumos\": [\n    { \"pecaInsumoId\": \"{{pecaInsumoId}}\", \"quantidade\": 2 }\n  ]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/ordens-servico/abertura"
+          }
+        },
+        {
+          "name": "Consultar status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/ordens-servico/{{ordemServicoId}}/status"
+          }
+        },
+        {
+          "name": "Iniciar diagnóstico",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('OS em diagnóstico', () => {",
+                  "  pm.expect(pm.response.json().status).to.equal('EM_DIAGNOSTICO');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{baseUrl}}/ordens-servico/{{ordemServicoId}}/acoes/INICIAR_DIAGNOSTICO"
+          }
+        },
+        {
+          "name": "Alterar serviços e peças",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"servicos\": [\n    { \"servicoId\": \"{{servicoId}}\", \"quantidade\": 1 }\n  ],\n  \"pecasInsumos\": [\n    { \"pecaInsumoId\": \"{{pecaInsumoId}}\", \"quantidade\": 4 }\n  ]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/ordens-servico/{{ordemServicoId}}/composicao"
+          }
+        },
+        {
+          "name": "Gerar orçamento",
+          "request": {
+            "description": "A OS passa para `AGUARDANDO_APROVACAO`.",
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/ordens-servico/{{ordemServicoId}}/orcamento"
+          }
+        },
+        {
+          "name": "Aprovar orçamento",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('OS em execução', () => {",
+                  "  pm.expect(pm.response.json().ordemServico.status).to.equal('EM_EXECUCAO');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "description": "`decisao` aceita `APROVAR` ou `REJEITAR`. A aprovação baixa o estoque.",
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decisao\": \"APROVAR\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/ordens-servico/{{ordemServicoId}}/orcamento/decisao"
+          }
+        },
+        {
+          "name": "Finalizar OS",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('OS finalizada', () => {",
+                  "  pm.expect(pm.response.json().status).to.equal('FINALIZADA');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{baseUrl}}/ordens-servico/{{ordemServicoId}}/acoes/FINALIZAR"
+          }
+        },
+        {
+          "name": "Entregar veículo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('OS entregue', () => {",
+                  "  pm.expect(pm.response.json().status).to.equal('ENTREGUE');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{baseUrl}}/ordens-servico/{{ordemServicoId}}/acoes/ENTREGAR"
+          }
+        },
+        {
+          "name": "Detalhar OS",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/ordens-servico/{{ordemServicoId}}"
+          }
+        },
+        {
+          "name": "Listar OS",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ordens-servico",
+              "host": ["{{baseUrl}}"],
+              "path": ["ordens-servico"],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "RECEBIDA",
+                  "description": "Filtro opcional",
+                  "disabled": true
+                },
+                {
+                  "key": "clienteId",
+                  "value": "{{clienteId}}",
+                  "description": "Filtro opcional",
+                  "disabled": true
+                },
+                {
+                  "key": "veiculoId",
+                  "value": "{{veiculoId}}",
+                  "description": "Filtro opcional",
+                  "disabled": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Tempo médio por serviço",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/indicadores/tempo-medio-servicos"
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Acompanhamento pelo cliente",
+      "description": "OS aberta para o cliente da pasta 5, que consulta e responde ao orçamento sem login, com o código de acompanhamento.",
+      "item": [
+        {
+          "name": "Criar OS para cliente cadastrado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ordemServico = pm.response.json();",
+                  "pm.collectionVariables.set('ordemServicoId', ordemServico.identificador);",
+                  "pm.collectionVariables.set('codigoAcompanhamento', ordemServico.codigoAcompanhamento);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clienteId\": \"{{clienteId}}\",\n  \"veiculoId\": \"{{veiculoId}}\",\n  \"descricao\": \"Revisão antes de viagem\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/ordens-servico"
+          }
+        },
+        {
+          "name": "Iniciar diagnóstico",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{baseUrl}}/ordens-servico/{{ordemServicoId}}/acoes/INICIAR_DIAGNOSTICO"
+          }
+        },
+        {
+          "name": "Definir serviços e peças",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"servicos\": [\n    { \"servicoId\": \"{{servicoId}}\", \"quantidade\": 1 }\n  ],\n  \"pecasInsumos\": []\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/ordens-servico/{{ordemServicoId}}/composicao"
+          }
+        },
+        {
+          "name": "Gerar orçamento",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/ordens-servico/{{ordemServicoId}}/orcamento"
+          }
+        },
+        {
+          "name": "Cliente consulta a OS",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('OS aguardando aprovação', () => {",
+                  "  pm.expect(pm.response.json().status).to.equal('AGUARDANDO_APROVACAO');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Codigo-Acompanhamento",
+                "value": "{{codigoAcompanhamento}}"
+              }
+            ],
+            "url": "{{baseUrl}}/acompanhamento/ordens-servico/{{ordemServicoId}}"
+          }
+        },
+        {
+          "name": "Cliente recusa o orçamento",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('OS de volta ao diagnóstico', () => {",
+                  "  pm.expect(pm.response.json().status).to.equal('EM_DIAGNOSTICO');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "description": "Para aprovar, envie `APROVAR` em `decisao`.",
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "X-Codigo-Acompanhamento",
+                "value": "{{codigoAcompanhamento}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decisao\": \"REJEITAR\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/acompanhamento/ordens-servico/{{ordemServicoId}}/orcamento/decisao"
+          }
+        }
+      ]
+    }
+  ]
+}
