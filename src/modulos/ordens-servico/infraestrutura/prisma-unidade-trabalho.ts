@@ -1,3 +1,5 @@
+import { randomInt } from 'node:crypto';
+
 import { Prisma } from '@prisma/client';
 import { PrismaClientKnownRequestError } from '@prisma/client/runtime/library';
 
@@ -15,6 +17,7 @@ import { RepositorioPrismaNovaComposicao } from './prisma-composicao-ordem-servi
 import { RepositorioPrismaOrdemServico } from './prisma-ordem-servico.repositorio';
 
 const MAXIMO_TENTATIVAS = 3;
+const ESPERA_MAXIMA_EM_MS = 50;
 const RESTRICAO_UNICA_VIOLADA = 'P2002';
 const CONFLITO_SERIALIZACAO = 'P2034';
 
@@ -40,8 +43,16 @@ export class UnidadeTrabalhoPrisma implements UnidadeTrabalho {
             { cause: error_ },
           );
         }
+        await this.esperarAntesDeRepetir(tentativa);
       }
     }
+  }
+
+  // Transações que falham juntas e repetem na hora colidem de novo; a espera
+  // aleatória separa as tentativas.
+  private esperarAntesDeRepetir(tentativa: number): Promise<void> {
+    const espera = randomInt(1, ESPERA_MAXIMA_EM_MS * tentativa);
+    return new Promise((resolve) => setTimeout(resolve, espera));
   }
 
   private criarRepositorios(
