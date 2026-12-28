@@ -1,9 +1,9 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
-  IsDefined,
   IsEnum,
   IsInt,
+  IsObject,
   IsOptional,
   IsString,
   Max,
@@ -16,6 +16,9 @@ import {
 
 import { StatusOrdemServico } from '../dominio/status-ordem-servico';
 import { DecisaoOrcamento } from '../dominio/decisao-orcamento';
+
+// Maior valor aceito pela coluna INTEGER do banco.
+const QUANTIDADE_MAXIMA = 2147483647;
 
 export class DadosCriarOrdemServico {
   @ApiProperty()
@@ -74,21 +77,19 @@ export class DadosVeiculoAberturaOrdemServico {
   ano?: number;
 }
 
-export class DadosAbrirOrdemServico {
+export class DadosClienteAberturaOrdemServico {
+  @ApiProperty({ example: 'Ana Souza' })
+  @IsString()
+  @MinLength(2)
+  nome!: string;
+
   @ApiProperty({ example: '529.982.247-25' })
   @IsString()
   cpfCnpj!: string;
 
-  @ApiProperty({ example: 'Troca de óleo e diagnóstico dos freios' })
+  @ApiProperty({ format: 'email', example: 'ana@example.com' })
   @IsString()
-  @MinLength(3)
-  descricao!: string;
-
-  @ApiProperty({ type: DadosVeiculoAberturaOrdemServico })
-  @IsDefined()
-  @ValidateNested()
-  @Type(() => DadosVeiculoAberturaOrdemServico)
-  veiculo!: DadosVeiculoAberturaOrdemServico;
+  email!: string;
 }
 
 export class DadosItemServicoComposicao {
@@ -99,6 +100,7 @@ export class DadosItemServicoComposicao {
   @ApiProperty({ example: 1 })
   @IsInt()
   @Min(1)
+  @Max(QUANTIDADE_MAXIMA)
   quantidade!: number;
 }
 
@@ -110,12 +112,55 @@ export class DadosItemPecaInsumoComposicao {
   @ApiProperty({ example: 2 })
   @IsInt()
   @Min(1)
+  @Max(QUANTIDADE_MAXIMA)
   quantidade!: number;
+}
+
+export class DadosAbrirOrdemServico {
+  @ApiProperty({
+    type: DadosClienteAberturaOrdemServico,
+    description:
+      'Cliente já cadastrado é identificado pelo CPF/CNPJ e mantém nome e e-mail; se não tiver e-mail, recebe o informado',
+  })
+  @IsObject()
+  @ValidateNested()
+  @Type(() => DadosClienteAberturaOrdemServico)
+  cliente!: DadosClienteAberturaOrdemServico;
+
+  @ApiProperty({
+    type: DadosVeiculoAberturaOrdemServico,
+    description:
+      'Veículo já cadastrado pode vir só com a placa; o novo exige marca, modelo e ano',
+  })
+  @IsObject()
+  @ValidateNested()
+  @Type(() => DadosVeiculoAberturaOrdemServico)
+  veiculo!: DadosVeiculoAberturaOrdemServico;
+
+  @ApiProperty({ example: 'Troca de óleo e diagnóstico dos freios' })
+  @IsString()
+  @MinLength(3)
+  descricao!: string;
+
+  @ApiProperty({ type: [DadosItemServicoComposicao], minItems: 1 })
+  @IsArray()
+  @IsObject({ each: true })
+  @ValidateNested({ each: true })
+  @Type(() => DadosItemServicoComposicao)
+  servicos!: DadosItemServicoComposicao[];
+
+  @ApiProperty({ type: [DadosItemPecaInsumoComposicao] })
+  @IsArray()
+  @IsObject({ each: true })
+  @ValidateNested({ each: true })
+  @Type(() => DadosItemPecaInsumoComposicao)
+  pecasInsumos!: DadosItemPecaInsumoComposicao[];
 }
 
 export class DadosDefinirComposicaoOrdemServico {
   @ApiProperty({ type: [DadosItemServicoComposicao] })
   @IsArray()
+  @IsObject({ each: true })
   @ArrayUnique((item: DadosItemServicoComposicao) => item.servicoId)
   @ValidateNested({ each: true })
   @Type(() => DadosItemServicoComposicao)
@@ -123,6 +168,7 @@ export class DadosDefinirComposicaoOrdemServico {
 
   @ApiProperty({ type: [DadosItemPecaInsumoComposicao] })
   @IsArray()
+  @IsObject({ each: true })
   @ArrayUnique((item: DadosItemPecaInsumoComposicao) => item.pecaInsumoId)
   @ValidateNested({ each: true })
   @Type(() => DadosItemPecaInsumoComposicao)

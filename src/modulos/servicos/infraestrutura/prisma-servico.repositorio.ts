@@ -1,12 +1,12 @@
+import { Prisma } from "@prisma/client";
 import { PrismaClientKnownRequestError } from "@prisma/client/runtime/library";
 
-import { ServicoPrisma } from "../../../banco-dados/prisma.servico";
 import { ErroConflito } from "../../../compartilhado/dominio/erros";
 import { RepositorioServico } from "../aplicacao/servico.repositorio";
 import { Servico } from "../dominio/servico";
 
 export class RepositorioPrismaServico implements RepositorioServico {
-  constructor(private readonly servicoPrisma: ServicoPrisma) {}
+  constructor(private readonly servicoPrisma: Prisma.TransactionClient) {}
 
   async buscarPorId(identificador: string): Promise<Servico | null> {
     const registro = await this.servicoPrisma.servico.findUnique({

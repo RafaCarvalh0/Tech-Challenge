@@ -1,12 +1,12 @@
+import { Prisma } from '@prisma/client';
 import { PrismaClientKnownRequestError } from '@prisma/client/runtime/library';
 
-import { ServicoPrisma } from '../../../banco-dados/prisma.servico';
 import { ErroConflito } from '../../../compartilhado/dominio/erros';
 import { RepositorioPecaInsumo } from '../aplicacao/peca-insumo.repositorio';
 import { PecaInsumo } from '../dominio/peca-insumo';
 
 export class RepositorioPrismaPecaInsumo implements RepositorioPecaInsumo {
-  constructor(private readonly servicoPrisma: ServicoPrisma) {}
+  constructor(private readonly servicoPrisma: Prisma.TransactionClient) {}
 
   async buscarPorId(identificador: string): Promise<PecaInsumo | null> {
     const registro = await this.servicoPrisma.pecaInsumo.findUnique({

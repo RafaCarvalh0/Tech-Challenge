@@ -4,11 +4,14 @@ import { PrismaClientKnownRequestError } from '@prisma/client/runtime/library';
 import { ServicoPrisma } from '../../../banco-dados/prisma.servico';
 import { ErroConflito } from '../../../compartilhado/dominio/erros';
 import { RepositorioPrismaCliente } from '../../clientes/infraestrutura/prisma-cliente.repositorio';
+import { RepositorioPrismaPecaInsumo } from '../../pecas-insumos/infraestrutura/prisma-peca-insumo.repositorio';
+import { RepositorioPrismaServico } from '../../servicos/infraestrutura/prisma-servico.repositorio';
 import { RepositorioPrismaVeiculo } from '../../veiculos/infraestrutura/prisma-veiculo.repositorio';
 import {
   RepositoriosTransacao,
   UnidadeTrabalho,
 } from '../aplicacao/unidade-trabalho';
+import { RepositorioPrismaNovaComposicao } from './prisma-composicao-ordem-servico.repositorio';
 import { RepositorioPrismaOrdemServico } from './prisma-ordem-servico.repositorio';
 
 const MAXIMO_TENTATIVAS = 3;
@@ -47,7 +50,10 @@ export class UnidadeTrabalhoPrisma implements UnidadeTrabalho {
     return {
       clientes: new RepositorioPrismaCliente(transacao),
       veiculos: new RepositorioPrismaVeiculo(transacao),
+      servicos: new RepositorioPrismaServico(transacao),
+      pecasInsumos: new RepositorioPrismaPecaInsumo(transacao),
       ordensServico: new RepositorioPrismaOrdemServico(transacao),
+      composicoes: new RepositorioPrismaNovaComposicao(transacao),
     };
   }
 

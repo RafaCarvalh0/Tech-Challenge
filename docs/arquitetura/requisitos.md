@@ -8,7 +8,7 @@
 | RF02 | CRUD de veículos | `veiculo.controller.ts`; casos de uso de veículos | testes de placa, domínio, aplicação e E2E |
 | RF03 | CRUD de serviços | `servico.controller.ts`; casos de uso de serviços | testes de domínio/aplicação e E2E |
 | RF04 | CRUD e estoque de peças/insumos | `peca-insumo.controller.ts`; `MovimentarEstoqueCasoUso` | testes de domínio/aplicação e E2E |
-| RF05 | Abrir OS por CPF/CNPJ e veículo | `AbrirOrdemServicoCasoUso` | `abrir-ordem-servico.caso-uso.teste.ts` e E2E |
+| RF05 | Abrir OS com cliente, veículo, serviços e peças em uma chamada | `AbrirOrdemServicoCasoUso` | `abrir-ordem-servico.caso-uso.teste.ts` e E2E |
 | RF06 | Definir serviços, peças e quantidades | `DefinirComposicaoOrdemServicoCasoUso` | teste unitário e E2E |
 | RF07 | Gerar e disponibilizar orçamento | `GerarOrcamentoCasoUso`; acompanhamento | testes unitários e E2E |
 | RF08 | Aprovar/rejeitar orçamento | casos de uso `DecidirOrcamento*` | testes unitários e E2E com rollback |

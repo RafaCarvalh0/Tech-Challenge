@@ -103,6 +103,36 @@ describe('Fluxo da oficina (ponta a ponta)', () => {
     };
   }
 
+  async function cadastrarItensAbertura(sufixo: string): Promise<{
+    servicoId: string;
+    pecaInsumoId: string;
+  }> {
+    const respostaServico = await requisicaoAdministrativa()
+      .post('/api/servicos')
+      .send({ nome: `Serviço ${sufixo}`, precoEmCentavos: 10000 })
+      .expect(201);
+    const respostaPeca = await requisicaoAdministrativa()
+      .post('/api/pecas-insumos')
+      .send({
+        codigo: `PECA-${sufixo}`,
+        nome: `Peça ${sufixo}`,
+        precoUnitarioEmCentavos: 2500,
+        quantidadeEstoque: 10,
+      })
+      .expect(201);
+    return {
+      servicoId: respostaServico.body.identificador,
+      pecaInsumoId: respostaPeca.body.identificador,
+    };
+  }
+
+  async function consultarEstoque(pecaInsumoId: string): Promise<unknown> {
+    const resposta = await requisicaoAdministrativa()
+      .get(`/api/pecas-insumos/${pecaInsumoId}`)
+      .expect(200);
+    return resposta.body.quantidadeEstoque;
+  }
+
   beforeAll(async () => {
     validarUrlBancoDadosTeste(process.env.URL_BANCO_DADOS);
 
@@ -395,32 +425,42 @@ describe('Fluxo da oficina (ponta a ponta)', () => {
       .expect(400);
   });
 
-  it('abre OS por CPF/CNPJ cadastrando ou reutilizando o veículo pela placa', async () => {
-    await requisicaoAdministrativa()
-      .post('/api/clientes')
-      .send({ nome: 'Juliana Costa', cpfCnpj: '390.533.447-05' })
-      .expect(201);
+  it('abre OS completa cadastrando ou reutilizando cliente e veículo', async () => {
+    const { servicoId, pecaInsumoId } =
+      await cadastrarItensAbertura('Abertura');
 
     const primeiraOrdem = await requisicaoAdministrativa()
       .post('/api/ordens-servico/abertura')
       .send({
-        cpfCnpj: '390.533.447-05',
-        descricao: 'Revisão preventiva',
+        cliente: {
+          nome: 'Juliana Costa',
+          cpfCnpj: '390.533.447-05',
+          email: 'juliana@example.com',
+        },
         veiculo: {
           placa: 'GHI5J67',
           marca: 'Chevrolet',
           modelo: 'Onix',
           ano: 2021,
         },
+        descricao: 'Revisão preventiva',
+        servicos: [{ servicoId, quantidade: 1 }],
+        pecasInsumos: [{ pecaInsumoId, quantidade: 2 }],
       })
       .expect(201);
 
     const segundaOrdem = await requisicaoAdministrativa()
       .post('/api/ordens-servico/abertura')
       .send({
-        cpfCnpj: '39053344705',
-        descricao: 'Verificação dos freios',
+        cliente: {
+          nome: 'Juliana C. Lima',
+          cpfCnpj: '39053344705',
+          email: 'juliana.lima@example.com',
+        },
         veiculo: { placa: 'ghi5j67' },
+        descricao: 'Verificação dos freios',
+        servicos: [{ servicoId, quantidade: 1 }],
+        pecasInsumos: [],
       })
       .expect(201);
 
@@ -429,10 +469,21 @@ describe('Fluxo da oficina (ponta a ponta)', () => {
       codigoAcompanhamento: expect.any(String),
     });
     expect(segundaOrdem.body).toMatchObject({
+      clienteId: primeiraOrdem.body.clienteId,
       veiculoId: primeiraOrdem.body.veiculoId,
       status: 'RECEBIDA',
       codigoAcompanhamento: expect.any(String),
     });
+
+    await requisicaoAdministrativa()
+      .get(`/api/clientes/${primeiraOrdem.body.clienteId}`)
+      .expect(200)
+      .expect((resposta) => {
+        expect(resposta.body).toMatchObject({
+          nome: 'Juliana Costa',
+          email: 'juliana@example.com',
+        });
+      });
 
     await requisicao(aplicacao.getHttpServer())
       .get(
@@ -445,7 +496,10 @@ describe('Fluxo da oficina (ponta a ponta)', () => {
           identificador: primeiraOrdem.body.identificador,
           descricao: 'Revisão preventiva',
           status: 'RECEBIDA',
-          composicao: null,
+          composicao: {
+            servicos: [{ nome: 'Serviço Abertura', quantidade: 1 }],
+            pecasInsumos: [{ nome: 'Peça Abertura', quantidade: 2 }],
+          },
           orcamento: null,
         });
         expect(resposta.body).not.toHaveProperty('clienteId');
@@ -474,27 +528,25 @@ describe('Fluxo da oficina (ponta a ponta)', () => {
       });
   });
 
-  it('desfaz o veículo quando a abertura da OS falha dentro da transação', async () => {
-    await requisicaoAdministrativa()
-      .post('/api/clientes')
-      .send({ nome: 'Cliente Transação', cpfCnpj: '111.444.777-35' })
-      .expect(201);
+  it('desfaz cliente, veículo e OS quando a abertura falha na última gravação', async () => {
+    const { servicoId, pecaInsumoId } =
+      await cadastrarItensAbertura('Rollback');
 
     await servicoPrisma.$executeRawUnsafe(`
-      CREATE OR REPLACE FUNCTION falhar_ordem_abertura_teste()
+      CREATE OR REPLACE FUNCTION falhar_item_abertura_teste()
       RETURNS trigger AS $$
       BEGIN
-        IF NEW.descricao = 'FALHA_TRANSACAO_TESTE' THEN
-          RAISE EXCEPTION 'Falha intencional ao criar ordem';
+        IF NEW.nome = 'Peça Rollback' THEN
+          RAISE EXCEPTION 'Falha intencional ao gravar a composição';
         END IF;
         RETURN NEW;
       END;
       $$ LANGUAGE plpgsql
     `);
     await servicoPrisma.$executeRawUnsafe(`
-      CREATE TRIGGER falhar_ordem_abertura_teste
-      BEFORE INSERT ON ordens_servico
-      FOR EACH ROW EXECUTE FUNCTION falhar_ordem_abertura_teste()
+      CREATE TRIGGER falhar_item_abertura_teste
+      BEFORE INSERT ON itens_pecas_insumos_ordem
+      FOR EACH ROW EXECUTE FUNCTION falhar_item_abertura_teste()
     `);
     await servicoPrisma.$executeRawUnsafe(`
       CREATE OR REPLACE FUNCTION falhar_exclusao_veiculo_teste()
@@ -517,26 +569,40 @@ describe('Fluxo da oficina (ponta a ponta)', () => {
       await requisicaoAdministrativa()
         .post('/api/ordens-servico/abertura')
         .send({
-          cpfCnpj: '111.444.777-35',
-          descricao: 'FALHA_TRANSACAO_TESTE',
+          cliente: {
+            nome: 'Cliente Transação',
+            cpfCnpj: '111.444.777-35',
+            email: 'transacao@example.com',
+          },
           veiculo: {
             placa: 'TXA1B23',
             marca: 'Toyota',
             modelo: 'Yaris',
             ano: 2025,
           },
+          descricao: 'Abertura com falha',
+          servicos: [{ servicoId, quantidade: 1 }],
+          pecasInsumos: [{ pecaInsumoId, quantidade: 1 }],
         })
         .expect(500);
 
       await expect(
+        servicoPrisma.cliente.findUnique({ where: { cpfCnpj: '11144477735' } }),
+      ).resolves.toBeNull();
+      await expect(
         servicoPrisma.veiculo.findUnique({ where: { placa: 'TXA1B23' } }),
       ).resolves.toBeNull();
+      await expect(
+        servicoPrisma.ordemServico.count({
+          where: { descricao: 'Abertura com falha' },
+        }),
+      ).resolves.toBe(0);
     } finally {
       await servicoPrisma.$executeRawUnsafe(
-        'DROP TRIGGER IF EXISTS falhar_ordem_abertura_teste ON ordens_servico',
+        'DROP TRIGGER IF EXISTS falhar_item_abertura_teste ON itens_pecas_insumos_ordem',
       );
       await servicoPrisma.$executeRawUnsafe(
-        'DROP FUNCTION IF EXISTS falhar_ordem_abertura_teste()',
+        'DROP FUNCTION IF EXISTS falhar_item_abertura_teste()',
       );
       await servicoPrisma.$executeRawUnsafe(
         'DROP TRIGGER IF EXISTS falhar_exclusao_veiculo_teste ON veiculos',
@@ -544,28 +610,126 @@ describe('Fluxo da oficina (ponta a ponta)', () => {
       await servicoPrisma.$executeRawUnsafe(
         'DROP FUNCTION IF EXISTS falhar_exclusao_veiculo_teste()',
       );
-      await servicoPrisma.veiculo.deleteMany({ where: { placa: 'TXA1B23' } });
     }
   });
 
-  it('reutiliza o mesmo veículo em aberturas concorrentes', async () => {
-    await requisicaoAdministrativa()
-      .post('/api/clientes')
-      .send({ nome: 'Cliente Concorrente', cpfCnpj: '741.852.963-55' })
-      .expect(201);
+  it('recusa abertura inválida sem gravar cliente e veículo', async () => {
+    const { servicoId, pecaInsumoId } =
+      await cadastrarItensAbertura('Recusada');
+    const abrir = (alteracoes: object) =>
+      requisicaoAdministrativa()
+        .post('/api/ordens-servico/abertura')
+        .send({
+          cliente: {
+            nome: 'Cliente Recusado',
+            cpfCnpj: '258.147.369-09',
+            email: 'recusado@example.com',
+          },
+          veiculo: {
+            placa: 'REC1U23',
+            marca: 'Fiat',
+            modelo: 'Uno',
+            ano: 2010,
+          },
+          descricao: 'Abertura recusada',
+          servicos: [{ servicoId, quantidade: 1 }],
+          pecasInsumos: [],
+          ...alteracoes,
+        });
 
+    await abrir({
+      cliente: { nome: 'Cliente sem e-mail', cpfCnpj: '258.147.369-09' },
+    }).expect(400);
+    await abrir({
+      veiculo: { placa: 'REC1U23', marca: null, modelo: 'Uno', ano: 2010 },
+    }).expect(400);
+    await abrir({ servicos: [[]] }).expect(400);
+    await abrir({
+      servicos: [{ servicoId, quantidade: 2147483648 }],
+    }).expect(400);
+    await abrir({
+      servicos: [{ servicoId: 'inexistente', quantidade: 1 }],
+    }).expect(404);
+    await abrir({
+      pecasInsumos: [{ pecaInsumoId: 'inexistente', quantidade: 1 }],
+    }).expect(404);
+    await abrir({ pecasInsumos: [{ pecaInsumoId, quantidade: 11 }] })
+      .expect(400)
+      .expect((resposta) => {
+        expect(resposta.body.mensagem).toBe(
+          'Estoque insuficiente para PECA-RECUSADA',
+        );
+      });
+
+    await expect(
+      servicoPrisma.cliente.findUnique({ where: { cpfCnpj: '25814736909' } }),
+    ).resolves.toBeNull();
+    await expect(
+      servicoPrisma.veiculo.findUnique({ where: { placa: 'REC1U23' } }),
+    ).resolves.toBeNull();
+  });
+
+  it('leva a composição da abertura ao orçamento e baixa o estoque só na aprovação', async () => {
+    const { servicoId, pecaInsumoId } = await cadastrarItensAbertura('Baixa');
+    const respostaAbertura = await requisicaoAdministrativa()
+      .post('/api/ordens-servico/abertura')
+      .send({
+        cliente: {
+          nome: 'Cliente Baixa',
+          cpfCnpj: '963.852.741-28',
+          email: 'baixa@example.com',
+        },
+        veiculo: {
+          placa: 'BAI1X23',
+          marca: 'Fiat',
+          modelo: 'Argo',
+          ano: 2023,
+        },
+        descricao: 'Abertura com peças',
+        servicos: [{ servicoId, quantidade: 1 }],
+        pecasInsumos: [{ pecaInsumoId, quantidade: 2 }],
+      })
+      .expect(201);
+    const caminhoOrdem = `/api/ordens-servico/${respostaAbertura.body.identificador}`;
+
+    await requisicaoAdministrativa()
+      .patch(`${caminhoOrdem}/acoes/INICIAR_DIAGNOSTICO`)
+      .expect(200);
+    await requisicaoAdministrativa()
+      .post(`${caminhoOrdem}/orcamento`)
+      .expect(201)
+      .expect((resposta) => {
+        expect(resposta.body.totalEmCentavos).toBe(15000);
+      });
+    expect(await consultarEstoque(pecaInsumoId)).toBe(10);
+
+    await requisicaoAdministrativa()
+      .patch(`${caminhoOrdem}/orcamento/decisao`)
+      .send({ decisao: 'APROVAR' })
+      .expect(200);
+    expect(await consultarEstoque(pecaInsumoId)).toBe(8);
+  });
+
+  it('reutiliza o mesmo cliente e veículo em aberturas concorrentes', async () => {
+    const { servicoId } = await cadastrarItensAbertura('Concorrente');
     const abrir = (descricao: string) =>
       requisicaoAdministrativa()
         .post('/api/ordens-servico/abertura')
         .send({
-          cpfCnpj: '741.852.963-55',
-          descricao,
+          cliente: {
+            nome: 'Cliente Concorrente',
+            cpfCnpj: '741.852.963-55',
+            email: 'concorrente@example.com',
+          },
           veiculo: {
             placa: 'RTX4B26',
             marca: 'Honda',
             modelo: 'City',
             ano: 2025,
           },
+          descricao,
+          servicos: [{ servicoId, quantidade: 1 }],
+          pecasInsumos: [],
         });
     const respostas = await Promise.all([
       abrir('Abertura concorrente 1'),
@@ -575,6 +739,7 @@ describe('Fluxo da oficina (ponta a ponta)', () => {
     expect(respostas.map((resposta) => resposta.status).sort()).toEqual([
       201, 201,
     ]);
+    expect(respostas[0].body.clienteId).toBe(respostas[1].body.clienteId);
     expect(respostas[0].body.veiculoId).toBe(respostas[1].body.veiculoId);
   });
 

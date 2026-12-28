@@ -1,13 +1,14 @@
 import {
   ErroConflito,
-  ErroNaoEncontrado,
   ErroValidacao,
 } from '../../../compartilhado/dominio/erros';
-import { CpfCnpj } from '../../clientes/dominio/cpf-cnpj';
+import { RepositorioCliente } from '../../clientes/aplicacao/cliente.repositorio';
+import { Cliente } from '../../clientes/dominio/cliente';
 import { RepositorioVeiculo } from '../../veiculos/aplicacao/veiculo.repositorio';
 import { Placa } from '../../veiculos/dominio/placa';
 import { Veiculo } from '../../veiculos/dominio/veiculo';
 import { OrdemServico } from '../dominio/ordem-servico';
+import { EntradaItensComposicao, montarComposicao } from './montar-composicao';
 import { SaidaOrdemServico, paraSaidaOrdemServico } from './ordem-servico.saida';
 import { UnidadeTrabalho } from './unidade-trabalho';
 
@@ -18,10 +19,10 @@ interface EntradaVeiculoAbertura {
   ano?: number;
 }
 
-export interface EntradaAbrirOrdemServico {
-  cpfCnpj: string;
-  descricao: string;
+export interface EntradaAbrirOrdemServico extends EntradaItensComposicao {
+  cliente: { nome: string; cpfCnpj: string; email: string };
   veiculo: EntradaVeiculoAbertura;
+  descricao: string;
 }
 
 export interface SaidaAberturaOrdemServico extends SaidaOrdemServico {
@@ -34,17 +35,19 @@ export class CasoUsoAbrirOrdemServico {
   async executar(
     dadosEntrada: EntradaAbrirOrdemServico,
   ): Promise<SaidaAberturaOrdemServico> {
-    const cpfCnpj = CpfCnpj.criar(dadosEntrada.cpfCnpj);
+    if (dadosEntrada.servicos.length === 0) {
+      throw new ErroValidacao('Informe ao menos um serviço');
+    }
+    const clienteInformado = Cliente.criar(dadosEntrada.cliente);
 
     const ordemServico = await this.unidadeTrabalho.executar(
-      async ({ clientes, veiculos, ordensServico }) => {
-        const cliente = await clientes.buscarPorCpfCnpj(cpfCnpj.valor);
-        if (!cliente) {
-          throw new ErroNaoEncontrado('Cliente não encontrado para o CPF/CNPJ');
-        }
-
+      async (repositorios) => {
+        const cliente = await this.obterOuCriarCliente(
+          repositorios.clientes,
+          clienteInformado,
+        );
         const veiculo = await this.obterOuCriarVeiculo(
-          veiculos,
+          repositorios.veiculos,
           cliente.identificador,
           dadosEntrada.veiculo,
         );
@@ -53,7 +56,13 @@ export class CasoUsoAbrirOrdemServico {
           veiculoId: veiculo.identificador,
           descricao: dadosEntrada.descricao,
         });
-        await ordensServico.salvar(novaOrdem);
+        const composicao = await montarComposicao(
+          novaOrdem.identificador,
+          dadosEntrada,
+          repositorios,
+        );
+        await repositorios.ordensServico.salvar(novaOrdem);
+        await repositorios.composicoes.salvar(composicao);
         return novaOrdem;
       },
     );
@@ -62,6 +71,25 @@ export class CasoUsoAbrirOrdemServico {
       ...paraSaidaOrdemServico(ordemServico),
       codigoAcompanhamento: ordemServico.codigoAcompanhamento,
     };
+  }
+
+  private async obterOuCriarCliente(
+    clientes: RepositorioCliente,
+    clienteInformado: Cliente,
+  ): Promise<Cliente> {
+    const clienteExistente = await clientes.buscarPorCpfCnpj(
+      clienteInformado.cpfCnpj.valor,
+    );
+    if (!clienteExistente) {
+      await clientes.salvar(clienteInformado);
+      return clienteInformado;
+    }
+    if (!clienteExistente.email) {
+      await clientes.atualizar(
+        clienteExistente.atualizar({ email: clienteInformado.email?.valor }),
+      );
+    }
+    return clienteExistente;
   }
 
   private async obterOuCriarVeiculo(
@@ -79,7 +107,7 @@ export class CasoUsoAbrirOrdemServico {
     }
 
     const { marca, modelo, ano } = dadosVeiculo;
-    if (marca === undefined || modelo === undefined || ano === undefined) {
+    if (!marca || !modelo || !ano) {
       throw new ErroValidacao(
         'Marca, modelo e ano são obrigatórios para cadastrar um veículo novo',
       );
