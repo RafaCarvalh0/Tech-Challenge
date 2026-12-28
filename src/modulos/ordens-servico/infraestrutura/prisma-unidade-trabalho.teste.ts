@@ -25,6 +25,10 @@ describe('UnidadeTrabalhoPrisma', () => {
     $transaction: executarTransacao,
   } as unknown as ServicoPrisma);
 
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
   it('executa a operação em transação serializável', async () => {
     await expect(
       unidadeTrabalho.executar(async () => 'resultado'),
@@ -35,13 +39,19 @@ describe('UnidadeTrabalhoPrisma', () => {
     });
   });
 
-  it('repete a operação quando há conflito de concorrência', async () => {
+  it('espera e repete a operação quando há conflito de concorrência', async () => {
+    jest.useFakeTimers();
     const operacao = jest
       .fn()
       .mockRejectedValueOnce(criarErroPrisma('P2034'))
       .mockResolvedValueOnce('resultado');
 
-    await expect(unidadeTrabalho.executar(operacao)).resolves.toBe('resultado');
+    const execucao = unidadeTrabalho.executar(operacao);
+    await jest.advanceTimersByTimeAsync(0);
+    expect(operacao).toHaveBeenCalledTimes(1);
+
+    await jest.advanceTimersByTimeAsync(50);
+    await expect(execucao).resolves.toBe('resultado');
     expect(operacao).toHaveBeenCalledTimes(2);
   });
 

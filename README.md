@@ -26,7 +26,7 @@ MVP de um sistema integrado que permite à oficina cadastrar clientes, veículos
 - Validação de propriedade do veículo antes da criação da OS.
 - Autenticação JWT das APIs administrativas.
 - Acompanhamento público da OS com código privado.
-- Abertura transacional de veículo e OS.
+- Abertura transacional de cliente, veículo, OS e composição.
 - Indicador administrativo de tempo médio de execução por serviço.
 - Swagger/OpenAPI.
 - Testes unitários, cobertura e fluxo E2E com PostgreSQL real.
@@ -179,7 +179,7 @@ npm run start:dev
 | PATCH | `/api/pecas-insumos/:identificador/estoque` | Registra entrada ou saída de estoque |
 | DELETE | `/api/pecas-insumos/:identificador` | Exclui uma peça ou insumo |
 | POST | `/api/ordens-servico` | Cria uma ordem de serviço |
-| POST | `/api/ordens-servico/abertura` | Abre uma OS por CPF/CNPJ |
+| POST | `/api/ordens-servico/abertura` | Abre uma OS com cliente, veículo, serviços e peças em uma só chamada |
 | GET | `/api/ordens-servico` | Lista ordens, com filtros opcionais |
 | GET | `/api/ordens-servico/:identificador` | Consulta uma ordem de serviço |
 | PUT | `/api/ordens-servico/:identificador/composicao` | Define serviços, peças e insumos da OS |

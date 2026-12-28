@@ -10,3 +10,8 @@ export interface RepositorioComposicaoOrdemServico {
   ): Promise<ComposicaoOrdemServico | null>;
   substituir(composicao: ComposicaoOrdemServico): Promise<void>;
 }
+
+/** Grava a composição de uma OS criada na mesma transação. */
+export interface RepositorioNovaComposicao {
+  salvar(composicao: ComposicaoOrdemServico): Promise<void>;
+}

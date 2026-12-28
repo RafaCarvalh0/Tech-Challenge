@@ -1,11 +1,39 @@
+import { Prisma } from '@prisma/client';
+
 import { ServicoPrisma } from '../../../banco-dados/prisma.servico';
-import { RepositorioComposicaoOrdemServico } from '../aplicacao/composicao-ordem-servico.repositorio';
+import {
+  RepositorioComposicaoOrdemServico,
+  RepositorioNovaComposicao,
+} from '../aplicacao/composicao-ordem-servico.repositorio';
 import { ComposicaoOrdemServico } from '../dominio/composicao-ordem-servico';
 import {
   ErroNaoEncontrado,
   ErroValidacao,
 } from '../../../compartilhado/dominio/erros';
 import { StatusOrdemServico } from '../dominio/status-ordem-servico';
+
+export class RepositorioPrismaNovaComposicao implements RepositorioNovaComposicao {
+  constructor(private readonly transacao: Prisma.TransactionClient) {}
+
+  async salvar(composicao: ComposicaoOrdemServico): Promise<void> {
+    if (composicao.servicos.length > 0) {
+      await this.transacao.itemServicoOrdem.createMany({
+        data: composicao.servicos.map((item) => ({
+          ordemServicoId: composicao.ordemServicoId,
+          ...item,
+        })),
+      });
+    }
+    if (composicao.pecasInsumos.length > 0) {
+      await this.transacao.itemPecaInsumoOrdem.createMany({
+        data: composicao.pecasInsumos.map((item) => ({
+          ordemServicoId: composicao.ordemServicoId,
+          ...item,
+        })),
+      });
+    }
+  }
+}
 
 export class RepositorioPrismaComposicaoOrdemServico implements RepositorioComposicaoOrdemServico {
   constructor(private readonly servicoPrisma: ServicoPrisma) {}
@@ -65,22 +93,7 @@ export class RepositorioPrismaComposicaoOrdemServico implements RepositorioCompo
       await transacao.itemPecaInsumoOrdem.deleteMany({
         where: { ordemServicoId: composicao.ordemServicoId },
       });
-      if (composicao.servicos.length > 0) {
-        await transacao.itemServicoOrdem.createMany({
-          data: composicao.servicos.map((item) => ({
-            ordemServicoId: composicao.ordemServicoId,
-            ...item,
-          })),
-        });
-      }
-      if (composicao.pecasInsumos.length > 0) {
-        await transacao.itemPecaInsumoOrdem.createMany({
-          data: composicao.pecasInsumos.map((item) => ({
-            ordemServicoId: composicao.ordemServicoId,
-            ...item,
-          })),
-        });
-      }
+      await new RepositorioPrismaNovaComposicao(transacao).salvar(composicao);
     });
   }
 }

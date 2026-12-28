@@ -10,7 +10,9 @@ import {
   Put,
 } from '@nestjs/common';
 import {
+  ApiBadRequestResponse,
   ApiBearerAuth,
+  ApiConflictResponse,
   ApiCreatedResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
@@ -58,8 +60,19 @@ export class ControladorOrdemServico {
   }
 
   @Post('abertura')
-  @ApiCreatedResponse({ description: 'Ordem de serviço aberta por CPF/CNPJ' })
-  @ApiNotFoundResponse({ description: 'Cliente não encontrado' })
+  @ApiCreatedResponse({
+    description:
+      'Ordem de serviço aberta; cliente, veículo, serviços e peças são gravados juntos',
+  })
+  @ApiBadRequestResponse({
+    description: 'Dados inválidos ou estoque insuficiente',
+  })
+  @ApiNotFoundResponse({
+    description: 'Serviço, peça ou insumo não encontrado',
+  })
+  @ApiConflictResponse({
+    description: 'Veículo pertence a outro cliente ou alteração concorrente',
+  })
   criarPeloFluxoDeAbertura(@Body() dadosEntrada: DadosAbrirOrdemServico) {
     return this.abrirOrdemServico.executar(dadosEntrada);
   }

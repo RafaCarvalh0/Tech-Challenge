@@ -9,7 +9,7 @@
 | Placa | Identificador validado do veículo | Atendimento | `Placa` | Código de acompanhamento |
 | Ordem de Serviço (OS) | Registro central do atendimento e seu ciclo de vida | Ordem de Serviço | `OrdemServico` | Orçamento |
 | Código de acompanhamento | Segredo entregue ao cliente para consultar e decidir | Acompanhamento | `codigoAcompanhamento` | JWT |
-| Diagnóstico | Etapa em que a composição pode ser definida | Ordem de Serviço | `EM_DIAGNOSTICO` | Execução |
+| Diagnóstico | Etapa em que a composição pode ser alterada | Ordem de Serviço | `EM_DIAGNOSTICO` | Execução |
 | Composição | Snapshot dos serviços, peças, preços e quantidades da OS | Ordem de Serviço | `ComposicaoOrdemServico` | Reserva de estoque |
 | Serviço | Item de mão de obra do catálogo | Catálogo | `Servico` | Peça |
 | Peça/Insumo | Item físico com preço e saldo | Catálogo e Estoque | `PecaInsumo` | Serviço |

@@ -26,8 +26,8 @@ Cada módulo separa:
 
 Fluxos críticos:
 
-1. Abertura valida cliente, propriedade/placa e persiste veículo e OS de forma transacional.
-2. Composição captura snapshots de preços e quantidades durante o diagnóstico.
+1. Abertura identifica ou cadastra cliente e veículo, valida a propriedade, confere serviços e estoque e persiste cliente, veículo, OS e composição na mesma transação.
+2. Composição captura snapshots de preços e quantidades na abertura e durante o diagnóstico.
 3. Aprovação bloqueia a OS, valida saldo, baixa todos os itens, decide o orçamento e inicia a execução na mesma transação.
 4. Rejeição não altera estoque e devolve a OS ao diagnóstico.
 5. Finalização registra o término; o indicador usa início/fim e composição persistidos.

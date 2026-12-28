@@ -31,6 +31,7 @@ Os testes abaixo são somados à linha de base e não a substituem.
 | `c739af4` (rota de prontidão) | +5 (34 suítes e 135 testes ao todo) | +1 (27 testes ao todo) |
 | `55023b2` (unidade de trabalho na abertura de OS) | +5 (35 suítes e 140 testes ao todo) | sem mudança (27 testes ao todo) |
 | `00fcdef` (e-mail do cliente) | +9 (36 suítes e 149 testes ao todo) | +2 (29 testes ao todo) |
+| `5e405a6` (abertura de OS em uma chamada) | +2 (36 suítes e 151 testes ao todo) | +2 (31 testes ao todo) |
 
 ## Cobertura dos unitários
 
