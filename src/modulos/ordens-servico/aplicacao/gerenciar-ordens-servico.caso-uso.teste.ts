@@ -5,6 +5,7 @@ import {
 import { AcaoOrdemServico } from '../dominio/acao-ordem-servico';
 import { OrdemServico } from '../dominio/ordem-servico';
 import { StatusOrdemServico } from '../dominio/status-ordem-servico';
+import { CasoUsoConsultarStatusOrdemServico } from './consultar-status-ordem-servico.caso-uso';
 import { CasoUsoExecutarAcaoOrdemServico } from './executar-acao-ordem-servico.caso-uso';
 import { CasoUsoListarOrdensServico } from './listar-ordens-servico.caso-uso';
 import {
@@ -86,6 +87,28 @@ describe('Gerenciamento de ordens de serviço', () => {
     await expect(
       new CasoUsoListarOrdensServico(repositorio).executar(),
     ).resolves.toHaveLength(2);
+  });
+
+  it('consulta apenas identificador, status e data de atualização da ordem', async () => {
+    const repositorio = new RepositorioOrdemServicoEmMemoria([
+      criarOrdem('1', 'cliente-1', StatusOrdemServico.EM_EXECUCAO),
+    ]);
+
+    await expect(
+      new CasoUsoConsultarStatusOrdemServico(repositorio).executar('1'),
+    ).resolves.toEqual({
+      identificador: '1',
+      status: StatusOrdemServico.EM_EXECUCAO,
+      atualizadoEm: new Date('2026-10-27T12:00:00.000Z'),
+    });
+  });
+
+  it('rejeita consulta de status de ordem inexistente', async () => {
+    await expect(
+      new CasoUsoConsultarStatusOrdemServico(
+        new RepositorioOrdemServicoEmMemoria(),
+      ).executar('ausente'),
+    ).rejects.toThrow(ErroNaoEncontrado);
   });
 
   it('executa as ações operacionais permitidas', async () => {

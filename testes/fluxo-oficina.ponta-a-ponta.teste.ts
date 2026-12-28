@@ -743,6 +743,84 @@ describe('Fluxo da oficina (ponta a ponta)', () => {
     expect(respostas[0].body.veiculoId).toBe(respostas[1].body.veiculoId);
   });
 
+  it('consulta o status da ordem de serviço em cada etapa do atendimento', async () => {
+    const { servicoId } = await cadastrarItensAbertura('Status');
+    const respostaAbertura = await requisicaoAdministrativa()
+      .post('/api/ordens-servico/abertura')
+      .send({
+        cliente: {
+          nome: 'Cliente Status',
+          cpfCnpj: '852.741.963-73',
+          email: 'status@example.com',
+        },
+        veiculo: {
+          placa: 'STA1T23',
+          marca: 'Fiat',
+          modelo: 'Pulse',
+          ano: 2024,
+        },
+        descricao: 'Revisão com consulta de status',
+        servicos: [{ servicoId, quantidade: 1 }],
+        pecasInsumos: [],
+      })
+      .expect(201);
+    const { identificador } = respostaAbertura.body;
+    const caminhoOrdem = `/api/ordens-servico/${identificador}`;
+    const conferirStatus = async (status: string) => {
+      const detalhe = await requisicaoAdministrativa()
+        .get(caminhoOrdem)
+        .expect(200);
+      await requisicaoAdministrativa()
+        .get(`${caminhoOrdem}/status`)
+        .expect(200)
+        .expect({
+          identificador,
+          status,
+          atualizadoEm: detalhe.body.atualizadoEm,
+        });
+    };
+
+    await conferirStatus('RECEBIDA');
+
+    await requisicaoAdministrativa()
+      .patch(`${caminhoOrdem}/acoes/INICIAR_DIAGNOSTICO`)
+      .expect(200);
+    await conferirStatus('EM_DIAGNOSTICO');
+
+    await requisicaoAdministrativa()
+      .post(`${caminhoOrdem}/orcamento`)
+      .expect(201);
+    await conferirStatus('AGUARDANDO_APROVACAO');
+
+    await requisicaoAdministrativa()
+      .patch(`${caminhoOrdem}/orcamento/decisao`)
+      .send({ decisao: 'APROVAR' })
+      .expect(200);
+    await conferirStatus('EM_EXECUCAO');
+
+    await requisicaoAdministrativa()
+      .patch(`${caminhoOrdem}/acoes/FINALIZAR`)
+      .expect(200);
+    await conferirStatus('FINALIZADA');
+
+    await requisicaoAdministrativa()
+      .patch(`${caminhoOrdem}/acoes/ENTREGAR`)
+      .expect(200);
+    await conferirStatus('ENTREGUE');
+  });
+
+  it('recusa consulta de status sem token ou de ordem inexistente', async () => {
+    const caminho = '/api/ordens-servico/ordem-inexistente/status';
+
+    await requisicao(aplicacao.getHttpServer()).get(caminho).expect(401);
+    await requisicaoAdministrativa()
+      .get(caminho)
+      .expect(404)
+      .expect((resposta) => {
+        expect(resposta.body.mensagem).toBe('Ordem de serviço não encontrada');
+      });
+  });
+
   it('cadastra, lista, atualiza, consulta e exclui um serviço', async () => {
     const respostaCriacao = await requisicaoAdministrativa()
       .post('/api/servicos')

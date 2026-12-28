@@ -23,6 +23,7 @@ import {
 import { ModuloPecasInsumos } from '../pecas-insumos/pecas-insumos.module';
 import { CasoUsoCriarOrdemServico } from './aplicacao/criar-ordem-servico.caso-uso';
 import { CasoUsoAbrirOrdemServico } from './aplicacao/abrir-ordem-servico.caso-uso';
+import { CasoUsoConsultarStatusOrdemServico } from './aplicacao/consultar-status-ordem-servico.caso-uso';
 import { CasoUsoExecutarAcaoOrdemServico } from './aplicacao/executar-acao-ordem-servico.caso-uso';
 import { CasoUsoListarOrdensServico } from './aplicacao/listar-ordens-servico.caso-uso';
 import { CasoUsoObterOrdemServico } from './aplicacao/obter-ordem-servico.caso-uso';
@@ -121,6 +122,12 @@ import { UnidadeTrabalhoPrisma } from './infraestrutura/prisma-unidade-trabalho'
         REPOSITORIO_COMPOSICAO_ORDEM_SERVICO,
         REPOSITORIO_ORCAMENTO,
       ],
+    },
+    {
+      provide: CasoUsoConsultarStatusOrdemServico,
+      useFactory: (ordensServico: RepositorioOrdemServico) =>
+        new CasoUsoConsultarStatusOrdemServico(ordensServico),
+      inject: [REPOSITORIO_ORDEM_SERVICO],
     },
     {
       provide: CasoUsoListarOrdensServico,

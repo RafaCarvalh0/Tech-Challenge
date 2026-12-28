@@ -18,10 +18,12 @@ import {
   ApiOkResponse,
   ApiParam,
   ApiTags,
+  ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 
 import { CasoUsoCriarOrdemServico } from '../aplicacao/criar-ordem-servico.caso-uso';
 import { CasoUsoAbrirOrdemServico } from '../aplicacao/abrir-ordem-servico.caso-uso';
+import { CasoUsoConsultarStatusOrdemServico } from '../aplicacao/consultar-status-ordem-servico.caso-uso';
 import { CasoUsoExecutarAcaoOrdemServico } from '../aplicacao/executar-acao-ordem-servico.caso-uso';
 import { CasoUsoListarOrdensServico } from '../aplicacao/listar-ordens-servico.caso-uso';
 import { CasoUsoObterOrdemServico } from '../aplicacao/obter-ordem-servico.caso-uso';
@@ -45,6 +47,7 @@ export class ControladorOrdemServico {
     private readonly criarOrdemServico: CasoUsoCriarOrdemServico,
     private readonly abrirOrdemServico: CasoUsoAbrirOrdemServico,
     private readonly obterOrdemServico: CasoUsoObterOrdemServico,
+    private readonly consultarStatusOrdemServico: CasoUsoConsultarStatusOrdemServico,
     private readonly listarOrdensServico: CasoUsoListarOrdensServico,
     private readonly executarAcaoOrdemServico: CasoUsoExecutarAcaoOrdemServico,
     private readonly definirComposicaoOrdemServico: CasoUsoDefinirComposicaoOrdemServico,
@@ -88,6 +91,16 @@ export class ControladorOrdemServico {
   @ApiNotFoundResponse({ description: 'Ordem de serviço não encontrada' })
   buscarPorId(@Param('identificador') identificador: string) {
     return this.obterOrdemServico.executar(identificador);
+  }
+
+  @Get(':identificador/status')
+  @ApiOkResponse({
+    description: 'Identificador, status atual e data da última atualização',
+  })
+  @ApiUnauthorizedResponse({ description: 'Token ausente ou inválido' })
+  @ApiNotFoundResponse({ description: 'Ordem de serviço não encontrada' })
+  buscarStatus(@Param('identificador') identificador: string) {
+    return this.consultarStatusOrdemServico.executar(identificador);
   }
 
   @Put(':identificador/composicao')

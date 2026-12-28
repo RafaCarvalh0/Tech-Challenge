@@ -182,6 +182,7 @@ npm run start:dev
 | POST | `/api/ordens-servico/abertura` | Abre uma OS com cliente, veículo, serviços e peças em uma só chamada |
 | GET | `/api/ordens-servico` | Lista ordens, com filtros opcionais |
 | GET | `/api/ordens-servico/:identificador` | Consulta uma ordem de serviço |
+| GET | `/api/ordens-servico/:identificador/status` | Consulta só o status da OS e a data da última atualização |
 | PUT | `/api/ordens-servico/:identificador/composicao` | Define serviços, peças e insumos da OS |
 | POST | `/api/ordens-servico/:identificador/orcamento` | Gera e disponibiliza o orçamento |
 | PATCH | `/api/ordens-servico/:identificador/orcamento/decisao` | Registra aprovação ou rejeição do orçamento |
