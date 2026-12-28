@@ -1,12 +1,12 @@
+import { Prisma } from '@prisma/client';
 import { PrismaClientKnownRequestError } from '@prisma/client/runtime/library';
 
-import { ServicoPrisma } from '../../../banco-dados/prisma.servico';
 import { ErroConflito } from '../../../compartilhado/dominio/erros';
 import { RepositorioCliente } from '../aplicacao/cliente.repositorio';
 import { Cliente } from '../dominio/cliente';
 
 export class RepositorioPrismaCliente implements RepositorioCliente {
-  constructor(private readonly servicoPrisma: ServicoPrisma) {}
+  constructor(private readonly servicoPrisma: Prisma.TransactionClient) {}
 
   async buscarPorId(identificador: string): Promise<Cliente | null> {
     const registro = await this.servicoPrisma.cliente.findUnique({
@@ -65,7 +65,9 @@ export class RepositorioPrismaCliente implements RepositorioCliente {
         error_ instanceof PrismaClientKnownRequestError &&
         error_.code === 'P2002'
       ) {
-        throw new ErroConflito('Cliente já cadastrado para este CPF/CNPJ');
+        throw new ErroConflito('Cliente já cadastrado para este CPF/CNPJ', {
+          cause: error_,
+        });
       }
       throw error_;
     }
@@ -82,7 +84,9 @@ export class RepositorioPrismaCliente implements RepositorioCliente {
         error_ instanceof PrismaClientKnownRequestError &&
         error_.code === 'P2002'
       ) {
-        throw new ErroConflito('Cliente já cadastrado para este CPF/CNPJ');
+        throw new ErroConflito('Cliente já cadastrado para este CPF/CNPJ', {
+          cause: error_,
+        });
       }
       throw error_;
     }

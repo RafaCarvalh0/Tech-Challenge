@@ -73,7 +73,8 @@
       "modulos/**/aplicacao/**/*.ts",
       "compartilhado/dominio/**/*.ts",
       "!**/*.teste.ts",
-      "!**/*.repositorio.ts"
+      "!**/*.repositorio.ts",
+      "!**/unidade-trabalho.ts"
     ],
     "coverageDirectory": "../coverage",
     "testEnvironment": "node",

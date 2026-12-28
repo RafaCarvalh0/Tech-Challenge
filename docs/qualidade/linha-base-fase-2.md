@@ -29,6 +29,7 @@ Os testes abaixo são somados à linha de base e não a substituem.
 | Commit | Unitários | Ponta a ponta |
 |---|---|---|
 | `c739af4` (rota de prontidão) | +5 (34 suítes e 135 testes ao todo) | +1 (27 testes ao todo) |
+| `55023b2` (unidade de trabalho na abertura de OS) | +5 (35 suítes e 140 testes ao todo) | sem mudança (27 testes ao todo) |
 
 ## Cobertura dos unitários
 

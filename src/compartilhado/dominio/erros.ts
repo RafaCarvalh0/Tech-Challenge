@@ -6,8 +6,8 @@ export class ErroValidacao extends Error {
 }
 
 export class ErroConflito extends Error {
-  constructor(mensagem: string) {
-    super(mensagem);
+  constructor(mensagem: string, opcoes?: ErrorOptions) {
+    super(mensagem, opcoes);
     this.name = 'ErroConflito';
   }
 }

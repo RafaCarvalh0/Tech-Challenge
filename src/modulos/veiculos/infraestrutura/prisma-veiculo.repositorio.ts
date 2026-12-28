@@ -1,12 +1,12 @@
+import { Prisma } from '@prisma/client';
 import { PrismaClientKnownRequestError } from '@prisma/client/runtime/library';
 
-import { ServicoPrisma } from '../../../banco-dados/prisma.servico';
 import { ErroConflito } from '../../../compartilhado/dominio/erros';
 import { RepositorioVeiculo } from '../aplicacao/veiculo.repositorio';
 import { Veiculo } from '../dominio/veiculo';
 
 export class RepositorioPrismaVeiculo implements RepositorioVeiculo {
-  constructor(private readonly servicoPrisma: ServicoPrisma) {}
+  constructor(private readonly servicoPrisma: Prisma.TransactionClient) {}
 
   async buscarPorId(identificador: string): Promise<Veiculo | null> {
     const registro = await this.servicoPrisma.veiculo.findUnique({ where: { identificador: identificador } });
@@ -74,7 +74,9 @@ export class RepositorioPrismaVeiculo implements RepositorioVeiculo {
         error_ instanceof PrismaClientKnownRequestError &&
         error_.code === 'P2002'
       ) {
-        throw new ErroConflito('Veículo já cadastrado para esta placa');
+        throw new ErroConflito('Veículo já cadastrado para esta placa', {
+          cause: error_,
+        });
       }
       throw error_;
     }
@@ -96,7 +98,9 @@ export class RepositorioPrismaVeiculo implements RepositorioVeiculo {
         error_ instanceof PrismaClientKnownRequestError &&
         error_.code === 'P2002'
       ) {
-        throw new ErroConflito('Veículo já cadastrado para esta placa');
+        throw new ErroConflito('Veículo já cadastrado para esta placa', {
+          cause: error_,
+        });
       }
       throw error_;
     }

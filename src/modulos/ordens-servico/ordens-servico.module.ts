@@ -46,19 +46,19 @@ import { RepositorioPrismaOrcamento } from './infraestrutura/prisma-orcamento.re
 import { CasoUsoGerarOrcamento } from './aplicacao/gerar-orcamento.caso-uso';
 import { CasoUsoDecidirOrcamento } from './aplicacao/decidir-orcamento.caso-uso';
 import {
-  REPOSITORIO_ABERTURA_ORDEM_SERVICO,
-  RepositorioAberturaOrdemServico,
-} from './aplicacao/abertura-ordem-servico.repositorio';
-import { RepositorioPrismaAberturaOrdemServico } from './infraestrutura/prisma-abertura-ordem-servico.repositorio';
+  UNIDADE_TRABALHO,
+  UnidadeTrabalho,
+} from './aplicacao/unidade-trabalho';
+import { UnidadeTrabalhoPrisma } from './infraestrutura/prisma-unidade-trabalho';
 
 @Module({
   imports: [ModuloClientes, ModuloVeiculos, ModuloServicos, ModuloPecasInsumos],
   controllers: [ControladorOrdemServico],
   providers: [
     {
-      provide: REPOSITORIO_ABERTURA_ORDEM_SERVICO,
+      provide: UNIDADE_TRABALHO,
       useFactory: (servicoPrisma: ServicoPrisma) =>
-        new RepositorioPrismaAberturaOrdemServico(servicoPrisma),
+        new UnidadeTrabalhoPrisma(servicoPrisma),
       inject: [ServicoPrisma],
     },
     {
@@ -94,14 +94,9 @@ import { RepositorioPrismaAberturaOrdemServico } from './infraestrutura/prisma-a
     },
     {
       provide: CasoUsoAbrirOrdemServico,
-      useFactory: (
-        clientes: RepositorioCliente,
-        aberturas: RepositorioAberturaOrdemServico,
-      ) => new CasoUsoAbrirOrdemServico(clientes, aberturas),
-      inject: [
-        REPOSITORIO_CLIENTE,
-        REPOSITORIO_ABERTURA_ORDEM_SERVICO,
-      ],
+      useFactory: (unidadeTrabalho: UnidadeTrabalho) =>
+        new CasoUsoAbrirOrdemServico(unidadeTrabalho),
+      inject: [UNIDADE_TRABALHO],
     },
     {
       provide: CasoUsoObterOrdemServico,
