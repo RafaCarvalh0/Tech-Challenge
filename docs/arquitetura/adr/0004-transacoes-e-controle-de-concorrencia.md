@@ -2,7 +2,7 @@
 
 - Status: Aceita
 - Data: 30/10/2026
-- Última revisão editorial: 31/10/2026 — sem alteração da decisão
+- Última revisão editorial: 28/12/2026 — sem alteração da decisão
 - Responsável: Rafael Abreu de Carvalho — RM378596
 
 ## Contexto
@@ -32,4 +32,4 @@ Foram executados os fluxos críticos em transações Prisma. Na aprovação, a i
 
 ## Referências
 
-`prisma-orcamento.repositorio.ts`, `prisma-abertura-ordem-servico.repositorio.ts`, testes E2E de rollback.
+`prisma-orcamento.repositorio.ts`, `prisma-unidade-trabalho.ts`, testes E2E de rollback.

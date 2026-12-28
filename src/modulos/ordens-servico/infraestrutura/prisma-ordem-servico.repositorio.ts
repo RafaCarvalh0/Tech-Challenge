@@ -1,4 +1,5 @@
-import { ServicoPrisma } from '../../../banco-dados/prisma.servico';
+import { Prisma } from '@prisma/client';
+
 import {
   FiltrosOrdemServico,
   RepositorioOrdemServico,
@@ -6,7 +7,7 @@ import {
 import { OrdemServico } from '../dominio/ordem-servico';
 
 export class RepositorioPrismaOrdemServico implements RepositorioOrdemServico {
-  constructor(private readonly servicoPrisma: ServicoPrisma) {}
+  constructor(private readonly servicoPrisma: Prisma.TransactionClient) {}
 
   async buscarPorId(identificador: string): Promise<OrdemServico | null> {
     const registro = await this.servicoPrisma.ordemServico.findUnique({ where: { identificador: identificador } });

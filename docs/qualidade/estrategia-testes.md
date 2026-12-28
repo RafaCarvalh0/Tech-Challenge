@@ -15,7 +15,7 @@
 
 ## Cobertura
 
-O Jest exige no mínimo 80% global e coleta `modulos/**/dominio`, `modulos/**/aplicacao` e `compartilhado/dominio`, excluindo testes e contratos de repositório. O resultado de 100% vale para esse escopo configurado; controllers, bootstrap e todos os adaptadores não fazem parte do denominador.
+O Jest exige no mínimo 80% global e coleta `modulos/**/dominio`, `modulos/**/aplicacao` e `compartilhado/dominio`, excluindo testes, contratos de repositório e a porta `unidade-trabalho.ts`, que só tem tipos. O resultado de 100% vale para esse escopo configurado; controllers, bootstrap e todos os adaptadores não fazem parte do denominador.
 
 ## Banco E2E
 

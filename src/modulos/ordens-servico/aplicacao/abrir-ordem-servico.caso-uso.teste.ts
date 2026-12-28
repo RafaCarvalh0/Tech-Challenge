@@ -5,77 +5,52 @@ import {
 } from "../../../compartilhado/dominio/erros";
 import { RepositorioCliente } from "../../clientes/aplicacao/cliente.repositorio";
 import { Cliente } from "../../clientes/dominio/cliente";
+import { RepositorioVeiculo } from "../../veiculos/aplicacao/veiculo.repositorio";
 import { Veiculo } from "../../veiculos/dominio/veiculo";
 import { OrdemServico } from "../dominio/ordem-servico";
-import {
-  DadosPersistirAberturaOrdemServico,
-  RepositorioAberturaOrdemServico,
-} from "./abertura-ordem-servico.repositorio";
 import { CasoUsoAbrirOrdemServico } from "./abrir-ordem-servico.caso-uso";
+import { RepositorioOrdemServico } from "./ordem-servico.repositorio";
+import { RepositoriosTransacao, UnidadeTrabalho } from "./unidade-trabalho";
 
-class RepositorioClienteEmMemoria implements RepositorioCliente {
-  constructor(private readonly cliente: Cliente | null) {}
-  async buscarPorId(): Promise<Cliente | null> {
-    return this.cliente;
-  }
-  async buscarPorCpfCnpj(cpfCnpj: string): Promise<Cliente | null> {
-    return this.cliente?.cpfCnpj.valor === cpfCnpj ? this.cliente : null;
-  }
-  async listar(): Promise<Cliente[]> {
-    return this.cliente ? [this.cliente] : [];
-  }
-  async salvar(): Promise<void> {}
-  async atualizar(): Promise<void> {}
-  async excluir(): Promise<void> {}
-}
-
-class RepositorioAberturaEmMemoria
-  implements RepositorioAberturaOrdemServico
-{
+class UnidadeTrabalhoEmMemoria implements UnidadeTrabalho {
   readonly ordensServico: OrdemServico[] = [];
 
   constructor(
+    private readonly clientes: Cliente[],
     readonly veiculos: Veiculo[] = [],
-    private readonly falharAoSalvar = false,
+    private readonly falharAoSalvarOrdem = false,
   ) {}
 
-  async abrir(
-    dadosEntrada: DadosPersistirAberturaOrdemServico,
-  ): Promise<OrdemServico> {
-    let veiculo = this.veiculos.find(
-      (item) => item.placa.valor === dadosEntrada.veiculo.placa,
-    );
-    if (veiculo && veiculo.clienteId !== dadosEntrada.clienteId) {
-      throw new ErroConflito("Veículo pertence a outro cliente");
-    }
-    if (!veiculo) {
-      const { marca, modelo, ano } = dadosEntrada.veiculo;
-      if (marca === undefined || modelo === undefined || ano === undefined) {
-        throw new ErroValidacao(
-          "Marca, modelo e ano são obrigatórios para cadastrar um veículo novo",
-        );
-      }
-      veiculo = Veiculo.criar({
-        clienteId: dadosEntrada.clienteId,
-        placa: dadosEntrada.veiculo.placa,
-        marca,
-        modelo,
-        ano,
-      });
-    }
-    const ordemServico = OrdemServico.criar({
-      clienteId: dadosEntrada.clienteId,
-      veiculoId: veiculo.identificador,
-      descricao: dadosEntrada.descricao,
+  async executar<T>(
+    operacao: (repositorios: RepositoriosTransacao) => Promise<T>,
+  ): Promise<T> {
+    const veiculosNovos: Veiculo[] = [];
+    const ordensNovas: OrdemServico[] = [];
+    const resultado = await operacao({
+      clientes: {
+        buscarPorCpfCnpj: async (cpfCnpj) =>
+          this.clientes.find((item) => item.cpfCnpj.valor === cpfCnpj) ?? null,
+      } as RepositorioCliente,
+      veiculos: {
+        buscarPorPlaca: async (placa) =>
+          this.veiculos.find((item) => item.placa.valor === placa) ?? null,
+        salvar: async (veiculo) => {
+          veiculosNovos.push(veiculo);
+        },
+      } as RepositorioVeiculo,
+      ordensServico: {
+        salvar: async (ordemServico) => {
+          if (this.falharAoSalvarOrdem) {
+            throw new Error("Falha simulada no banco");
+          }
+          ordensNovas.push(ordemServico);
+        },
+      } as RepositorioOrdemServico,
     });
-    if (this.falharAoSalvar) {
-      throw new Error("Falha simulada no banco");
-    }
-    if (!this.veiculos.includes(veiculo)) {
-      this.veiculos.push(veiculo);
-    }
-    this.ordensServico.push(ordemServico);
-    return ordemServico;
+
+    this.veiculos.push(...veiculosNovos);
+    this.ordensServico.push(...ordensNovas);
+    return resultado;
   }
 }
 
@@ -106,13 +81,22 @@ describe("Abertura da ordem de serviço", () => {
     descricao: "Troca de óleo",
     veiculo: { placa: "abc1d23" },
   };
+  const entradaVeiculoNovo = {
+    ...entradaBase,
+    veiculo: {
+      placa: "BRA2E19",
+      marca: "Toyota",
+      modelo: "Corolla",
+      ano: 2024,
+    },
+  };
 
   it("abre a OS usando CPF/CNPJ e veículo já cadastrado", async () => {
-    const aberturas = new RepositorioAberturaEmMemoria([criarVeiculo()]);
-    const casoUso = new CasoUsoAbrirOrdemServico(
-      new RepositorioClienteEmMemoria(criarCliente()),
-      aberturas,
+    const unidadeTrabalho = new UnidadeTrabalhoEmMemoria(
+      [criarCliente()],
+      [criarVeiculo()],
     );
+    const casoUso = new CasoUsoAbrirOrdemServico(unidadeTrabalho);
     const resultado = await casoUso.executar(entradaBase);
     expect(resultado).toMatchObject({
       clienteId: "cliente-1",
@@ -120,32 +104,21 @@ describe("Abertura da ordem de serviço", () => {
       status: "RECEBIDA",
       codigoAcompanhamento: expect.any(String),
     });
-    expect(aberturas.ordensServico).toHaveLength(1);
+    expect(unidadeTrabalho.ordensServico).toHaveLength(1);
+    expect(unidadeTrabalho.veiculos).toHaveLength(1);
   });
 
   it("cadastra o veículo novo durante a abertura", async () => {
-    const aberturas = new RepositorioAberturaEmMemoria();
-    const casoUso = new CasoUsoAbrirOrdemServico(
-      new RepositorioClienteEmMemoria(criarCliente()),
-      aberturas,
-    );
-    const resultado = await casoUso.executar({
-      ...entradaBase,
-      veiculo: {
-        placa: "BRA2E19",
-        marca: "Toyota",
-        modelo: "Corolla",
-        ano: 2024,
-      },
-    });
-    expect(aberturas.veiculos).toHaveLength(1);
-    expect(resultado.veiculoId).toBe(aberturas.veiculos[0].identificador);
+    const unidadeTrabalho = new UnidadeTrabalhoEmMemoria([criarCliente()]);
+    const casoUso = new CasoUsoAbrirOrdemServico(unidadeTrabalho);
+    const resultado = await casoUso.executar(entradaVeiculoNovo);
+    expect(unidadeTrabalho.veiculos).toHaveLength(1);
+    expect(resultado.veiculoId).toBe(unidadeTrabalho.veiculos[0].identificador);
   });
 
   it("rejeita cliente não cadastrado", async () => {
     const casoUso = new CasoUsoAbrirOrdemServico(
-      new RepositorioClienteEmMemoria(null),
-      new RepositorioAberturaEmMemoria(),
+      new UnidadeTrabalhoEmMemoria([]),
     );
     await expect(casoUso.executar(entradaBase)).rejects.toThrow(
       ErroNaoEncontrado,
@@ -154,37 +127,31 @@ describe("Abertura da ordem de serviço", () => {
 
   it("rejeita veículo pertencente a outro cliente", async () => {
     const casoUso = new CasoUsoAbrirOrdemServico(
-      new RepositorioClienteEmMemoria(criarCliente()),
-      new RepositorioAberturaEmMemoria([criarVeiculo("outro-cliente")]),
+      new UnidadeTrabalhoEmMemoria(
+        [criarCliente()],
+        [criarVeiculo("outro-cliente")],
+      ),
     );
     await expect(casoUso.executar(entradaBase)).rejects.toThrow(ErroConflito);
   });
 
   it("exige dados completos para cadastrar veículo novo", async () => {
     const casoUso = new CasoUsoAbrirOrdemServico(
-      new RepositorioClienteEmMemoria(criarCliente()),
-      new RepositorioAberturaEmMemoria(),
+      new UnidadeTrabalhoEmMemoria([criarCliente()]),
     );
     await expect(casoUso.executar(entradaBase)).rejects.toThrow(ErroValidacao);
   });
 
   it("não persiste veículo quando a criação da OS falha", async () => {
-    const aberturas = new RepositorioAberturaEmMemoria([], true);
-    const casoUso = new CasoUsoAbrirOrdemServico(
-      new RepositorioClienteEmMemoria(criarCliente()),
-      aberturas,
+    const unidadeTrabalho = new UnidadeTrabalhoEmMemoria(
+      [criarCliente()],
+      [],
+      true,
     );
-    await expect(
-      casoUso.executar({
-        ...entradaBase,
-        veiculo: {
-          placa: "BRA2E19",
-          marca: "Toyota",
-          modelo: "Corolla",
-          ano: 2024,
-        },
-      }),
-    ).rejects.toThrow("Falha simulada no banco");
-    expect(aberturas.veiculos).toHaveLength(0);
+    const casoUso = new CasoUsoAbrirOrdemServico(unidadeTrabalho);
+    await expect(casoUso.executar(entradaVeiculoNovo)).rejects.toThrow(
+      "Falha simulada no banco",
+    );
+    expect(unidadeTrabalho.veiculos).toHaveLength(0);
   });
 });
