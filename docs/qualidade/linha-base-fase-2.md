@@ -32,6 +32,7 @@ Os testes abaixo são somados à linha de base e não a substituem.
 | `55023b2` (unidade de trabalho na abertura de OS) | +5 (35 suítes e 140 testes ao todo) | sem mudança (27 testes ao todo) |
 | `00fcdef` (e-mail do cliente) | +9 (36 suítes e 149 testes ao todo) | +2 (29 testes ao todo) |
 | `5e405a6` (abertura de OS em uma chamada) | +2 (36 suítes e 151 testes ao todo) | +2 (31 testes ao todo) |
+| `3346df6` (consulta de status da OS) | +2 (36 suítes e 153 testes ao todo) | +2 (33 testes ao todo) |
 
 ## Cobertura dos unitários
 
