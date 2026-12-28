@@ -31,6 +31,7 @@ describe('CasoUsoObterCliente', () => {
       identificador: 'cliente-identificador',
       nome: 'Maria da Silva',
       cpfCnpj: '52998224725',
+      email: null,
       criadoEm: new Date('2026-10-27T12:00:00.000Z'),
     });
     const casoUso = new CasoUsoObterCliente(
@@ -41,6 +42,7 @@ describe('CasoUsoObterCliente', () => {
       identificador: 'cliente-identificador',
       nome: 'Maria da Silva',
       cpfCnpj: '52998224725',
+      email: null,
       criadoEm: new Date('2026-10-27T12:00:00.000Z'),
     });
   });

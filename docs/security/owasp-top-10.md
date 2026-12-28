@@ -15,7 +15,7 @@
 
 ## Controles adicionais
 
-- CPF/CNPJ e placa possuem objetos de valor com validação e normalização.
+- CPF/CNPJ, e-mail e placa possuem objetos de valor com validação e normalização.
 - Operações de estoque e decisão usam transações e rollback.
 - Banco E2E deve terminar em `_teste`, reduzindo risco de destruição acidental de dados de desenvolvimento.
 - ESLint é evidência de qualidade estática, não foi classificado como SAST de segurança.

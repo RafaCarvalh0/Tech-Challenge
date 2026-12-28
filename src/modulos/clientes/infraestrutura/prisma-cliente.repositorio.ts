@@ -17,6 +17,7 @@ export class RepositorioPrismaCliente implements RepositorioCliente {
           identificador: registro.identificador,
           nome: registro.nome,
           cpfCnpj: registro.cpfCnpj,
+          email: registro.email,
           criadoEm: registro.criadoEm,
         })
       : null;
@@ -31,6 +32,7 @@ export class RepositorioPrismaCliente implements RepositorioCliente {
           identificador: registro.identificador,
           nome: registro.nome,
           cpfCnpj: registro.cpfCnpj,
+          email: registro.email,
           criadoEm: registro.criadoEm,
         })
       : null;
@@ -45,6 +47,7 @@ export class RepositorioPrismaCliente implements RepositorioCliente {
         identificador: registro.identificador,
         nome: registro.nome,
         cpfCnpj: registro.cpfCnpj,
+        email: registro.email,
         criadoEm: registro.criadoEm,
       }),
     );
@@ -57,6 +60,7 @@ export class RepositorioPrismaCliente implements RepositorioCliente {
           identificador: cliente.identificador,
           nome: cliente.nome,
           cpfCnpj: cliente.cpfCnpj.valor,
+          email: cliente.email?.valor ?? null,
           criadoEm: cliente.criadoEm,
         },
       });
@@ -77,7 +81,11 @@ export class RepositorioPrismaCliente implements RepositorioCliente {
     try {
       await this.servicoPrisma.cliente.update({
         where: { identificador: cliente.identificador },
-        data: { nome: cliente.nome, cpfCnpj: cliente.cpfCnpj.valor },
+        data: {
+          nome: cliente.nome,
+          cpfCnpj: cliente.cpfCnpj.valor,
+          email: cliente.email?.valor ?? null,
+        },
       });
     } catch (error_) {
       if (

@@ -4,6 +4,7 @@
 |---|---|---|---|---|
 | Cliente | Pessoa física ou jurídica que solicita atendimento | Atendimento | `Cliente` | Usuário administrativo |
 | CPF/CNPJ | Identificador fiscal validado e normalizado | Atendimento | `CpfCnpj` | Login |
+| E-mail | Endereço de contato do cliente, validado e normalizado; opcional no cadastro | Atendimento | `Email` | Login |
 | Veículo | Bem do cliente submetido ao atendimento | Atendimento | `Veiculo` | Ordem de serviço |
 | Placa | Identificador validado do veículo | Atendimento | `Placa` | Código de acompanhamento |
 | Ordem de Serviço (OS) | Registro central do atendimento e seu ciclo de vida | Ordem de Serviço | `OrdemServico` | Orçamento |
@@ -23,7 +24,7 @@
 
 ## Vocabulário técnico controlado
 
-- `CpfCnpj` e `Placa` são objetos de valor implementados.
+- `CpfCnpj`, `Email` e `Placa` são objetos de valor implementados.
 - Status, ações, decisões e tipos de movimentação são enums/tipos do domínio.
 - Os itens da composição são snapshots; no Prisma, são persistidos como `ItemServicoOrdem` e `ItemPecaInsumoOrdem`.
 - Eventos de domínio representam mudanças de estado persistidas; não existe event bus nesta fase.

@@ -9,6 +9,7 @@ import { RepositorioCliente } from './cliente.repositorio';
 export interface EntradaAtualizarCliente {
   nome?: string;
   cpfCnpj?: string;
+  email?: string | null;
 }
 
 export class CasoUsoAtualizarCliente {
@@ -18,7 +19,11 @@ export class CasoUsoAtualizarCliente {
     identificador: string,
     dadosEntrada: EntradaAtualizarCliente,
   ): Promise<SaidaCliente> {
-    if (dadosEntrada.nome === undefined && dadosEntrada.cpfCnpj === undefined) {
+    if (
+      dadosEntrada.nome === undefined &&
+      dadosEntrada.cpfCnpj === undefined &&
+      dadosEntrada.email === undefined
+    ) {
       throw new ErroValidacao('Informe ao menos um campo para atualização');
     }
 
