@@ -14,7 +14,7 @@
 | RF08 | Aprovar/rejeitar orçamento | casos de uso `DecidirOrcamento*` | testes unitários e E2E com rollback |
 | RF09 | Controlar status da OS | `ExecutarAcaoOrdemServicoCasoUso`; `OrdemServico` | testes de domínio e gerenciamento |
 | RF10 | Consultar acompanhamento público | `ConsultarAcompanhamentoCasoUso` | teste unitário e E2E |
-| RF11 | Listar/detalhar ordens | `ListarOrdensServicoCasoUso`; `ObterOrdemServicoCasoUso` | testes unitários e E2E |
+| RF11 | Listar/detalhar ordens e consultar só o status | `ListarOrdensServicoCasoUso`; `ObterOrdemServicoCasoUso`; `CasoUsoConsultarStatusOrdemServico` | testes unitários e E2E |
 | RF12 | Calcular tempo médio | `ObterTempoMedioServicosCasoUso` | teste unitário e E2E |
 
 ## Requisitos não funcionais
