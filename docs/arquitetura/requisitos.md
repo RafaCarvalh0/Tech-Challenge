@@ -27,5 +27,5 @@
 | RNF04 | Execução local | Dockerfile, Compose e README |
 | RNF05 | Documentação da API | Swagger em `/docs` |
 | RNF06 | Isolamento de testes | E2E exige banco cujo nome termina em `_teste` |
-| RNF07 | Validação de dados | DTOs, `CpfCnpj` e `Placa` |
+| RNF07 | Validação de dados | DTOs, `CpfCnpj`, `Email` e `Placa` |
 | RNF08 | Rastreabilidade | matriz de aderência, documentos DDD e commits da branch |

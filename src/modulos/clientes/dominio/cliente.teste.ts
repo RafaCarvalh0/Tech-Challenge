@@ -13,6 +13,7 @@ describe('Cliente', () => {
       identificador: 'cliente-1',
       nome: 'Maria',
       cpfCnpj: '52998224725',
+      email: null,
       criadoEm: new Date('2026-10-27T12:00:00.000Z'),
     });
 
@@ -20,5 +21,17 @@ describe('Cliente', () => {
 
     expect(atualizado.nome).toBe('Maria Silva');
     expect(atualizado.cpfCnpj.valor).toBe('52998224725');
+  });
+
+  it('preserva o e-mail quando a atualização não o informa', () => {
+    const cliente = Cliente.criar({
+      nome: 'Maria',
+      cpfCnpj: '52998224725',
+      email: 'maria@example.com',
+    });
+
+    expect(cliente.atualizar({ nome: 'Maria Silva' }).email?.valor).toBe(
+      'maria@example.com',
+    );
   });
 });

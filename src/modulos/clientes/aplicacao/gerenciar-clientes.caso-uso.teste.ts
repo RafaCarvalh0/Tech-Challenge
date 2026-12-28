@@ -60,6 +60,7 @@ function criarCliente(
     identificador,
     nome,
     cpfCnpj,
+    email: null,
     criadoEm: new Date('2026-10-27T12:00:00.000Z'),
   });
 }
@@ -98,6 +99,20 @@ describe('Gerenciamento de clientes', () => {
       cpfCnpj: '11144477735',
     });
     expect(repositorio.clientes[0].nome).toBe('Maria Silva');
+  });
+
+  it('inclui e remove o e-mail sem exigir outros campos', async () => {
+    const repositorio = new RepositorioClienteEmMemoria([
+      criarCliente('1', 'Maria', '52998224725'),
+    ]);
+    const casoUso = new CasoUsoAtualizarCliente(repositorio);
+
+    await expect(
+      casoUso.executar('1', { email: 'maria@example.com' }),
+    ).resolves.toMatchObject({ email: 'maria@example.com' });
+    await expect(casoUso.executar('1', { email: null })).resolves.toMatchObject(
+      { email: null },
+    );
   });
 
   it('rejeita atualização sem nenhum campo', async () => {

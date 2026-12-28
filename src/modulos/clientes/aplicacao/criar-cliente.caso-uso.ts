@@ -6,6 +6,7 @@ import { RepositorioCliente } from './cliente.repositorio';
 export interface EntradaCriarCliente {
   nome: string;
   cpfCnpj: string;
+  email?: string | null;
 }
 
 export class CasoUsoCriarCliente {

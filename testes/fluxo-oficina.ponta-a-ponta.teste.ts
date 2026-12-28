@@ -229,6 +229,55 @@ describe('Fluxo da oficina (ponta a ponta)', () => {
       .expect(404);
   });
 
+  it('cadastra, consulta, altera e remove o e-mail do cliente', async () => {
+    const respostaCriacao = await requisicaoAdministrativa()
+      .post('/api/clientes')
+      .send({
+        nome: 'Eva Email',
+        cpfCnpj: '14725836982',
+        email: 'Eva@Example.com',
+      })
+      .expect(201);
+    const caminhoCliente = `/api/clientes/${respostaCriacao.body.identificador}`;
+    const consultarEmail = async (): Promise<unknown> => {
+      const resposta = await requisicaoAdministrativa()
+        .get(caminhoCliente)
+        .expect(200);
+      return resposta.body.email;
+    };
+
+    expect(await consultarEmail()).toBe('eva@example.com');
+
+    await requisicaoAdministrativa()
+      .patch(caminhoCliente)
+      .send({ email: 'eva.nova@example.com' })
+      .expect(200);
+    expect(await consultarEmail()).toBe('eva.nova@example.com');
+
+    await requisicaoAdministrativa()
+      .patch(caminhoCliente)
+      .send({ email: null })
+      .expect(200);
+    expect(await consultarEmail()).toBeNull();
+  });
+
+  it('recusa e-mail inválido sem cadastrar o cliente', async () => {
+    await requisicaoAdministrativa()
+      .post('/api/clientes')
+      .send({
+        nome: 'Eva Email Inválido',
+        cpfCnpj: '36925814755',
+        email: 'eva@example',
+      })
+      .expect(400)
+      .expect((resposta) => {
+        expect(resposta.body.mensagem).toBe('E-mail inválido');
+      });
+    await expect(
+      servicoPrisma.cliente.count({ where: { nome: 'Eva Email Inválido' } }),
+    ).resolves.toBe(0);
+  });
+
   it('lista, edita e exclui veículo sem ordem de serviço', async () => {
     const respostaCliente = await requisicaoAdministrativa()
       .post('/api/clientes')
